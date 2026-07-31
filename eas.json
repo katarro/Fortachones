@@ -9,7 +9,14 @@
       "distribution": "internal"
     },
     "preview": {
-      "distribution": "internal"
+      "distribution": "internal",
+      "android": {
+        "buildType": "apk"
+      },
+      "env": {
+        "EXPO_PUBLIC_INSFORGE_URL": "https://6idnaikj.us-east.insforge.app",
+        "EXPO_PUBLIC_INSFORGE_ANON_KEY": "anon_3966338f4afebc4ed24cc6deccc355f4b044f697ed93e08ac211698bbceafc3b"
+      }
     },
     "production": {
       "autoIncrement": true
