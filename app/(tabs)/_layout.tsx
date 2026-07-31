@@ -169,6 +169,17 @@ export default function TabsLayout() {
     })
   ).current
 
+  const cerrarJuego = useCallback(() => {
+    verticalIndexRef.current = 0
+    setJuegoVisible(false)
+    Animated.spring(offsetY, {
+      toValue:         0,
+      useNativeDriver: true,
+      tension:         120,
+      friction:        14,
+    }).start()
+  }, [offsetY])
+
   return (
     <View style={styles.root}>
       <Animated.View
@@ -251,6 +262,7 @@ export default function TabsLayout() {
           <JuegoScreen
             activo={juegoVisible}
             closeHandlers={verticalPan.panHandlers as Record<string, unknown>}
+            onCerrar={cerrarJuego}
           />
         </View>
       </Animated.View>
