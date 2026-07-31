@@ -87,7 +87,7 @@ export default function PantallaHistorial() {
   const { colores, modo, toggleModo } = useThemeStore()
   const estilos              = useMemo(() => crearEstilos(colores), [colores])
   const usuario              = useAuthStore((s) => s.usuario)
-  const { setPeriodoActual } = useDocumentStore()
+  const { setPeriodoActual, ultimaActualizacion } = useDocumentStore()
   const hogarId              = usuario?.perfil?.hogar_id
 
   const anioActual = new Date().getFullYear()
@@ -97,7 +97,7 @@ export default function PantallaHistorial() {
 
   useEffect(() => {
     cargarHistorial()
-  }, [anioVista, hogarId])
+  }, [anioVista, hogarId, ultimaActualizacion])
 
   async function cargarHistorial() {
     if (!hogarId) return

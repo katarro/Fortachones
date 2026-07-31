@@ -12,6 +12,7 @@ import { useDocumentStore } from '../../features/documents/documentStore'
 import {
   obtenerDocumentosMes,
   subirDocumento,
+  actualizarMonto,
 } from '../../features/documents/documentService'
 import { cancelarSiCompleto } from '../../features/notifications/notificationService'
 import { CATEGORIAS, COLORES_ESTADO, FUENTE, ESPACIADO, RADIO } from '../../lib/constants'
@@ -31,10 +32,12 @@ export function DocumentoDetalleSheet({
   const { colores } = useThemeStore()
   const estilos     = useMemo(() => crearEstilos(colores), [colores])
 
-  const [documento, setDocumento]   = useState<Documento | null>(null)
-  const [monto, setMonto]           = useState('')
-  const [subiendo, setSubiendo]     = useState(false)
-  const [previsualizacion, setPrev] = useState<string | null>(null)
+  const [documento, setDocumento]     = useState<Documento | null>(null)
+  const [monto, setMonto]             = useState('')
+  const [subiendo, setSubiendo]       = useState(false)
+  const [previsualizacion, setPrev]   = useState<string | null>(null)
+  const [editandoMonto, setEditando]  = useState(false)
+  const [montoEdit, setMontoEdit]     = useState('')
 
   const hogarId   = usuario?.perfil?.hogar_id
   const usuarioId = usuario?.id
@@ -47,7 +50,7 @@ export function DocumentoDetalleSheet({
     setPrev(encontrado?.documento?.url_archivo ?? null)
   }, [categoriaDocumentos, categoriaId])
 
-  useEffect(() => { setMonto('') }, [categoriaId])
+  useEffect(() => { setMonto(''); setEditando(false) }, [categoriaId])
 
   const refrescarStore = useCallback(async () => {
     if (!hogarId) return
@@ -97,6 +100,16 @@ export function DocumentoDetalleSheet({
     }
   }
 
+  async function guardarMonto() {
+    if (!documento) return
+    const montoNum = montoEdit.trim() ? parseFloat(montoEdit.replace(',', '.')) : null
+    const { datos, error } = await actualizarMonto(documento.id, montoNum)
+    if (error) { Alert.alert('Error', error); return }
+    if (datos) setDocumento(datos)
+    setEditando(false)
+    await refrescarStore()
+  }
+
   const colorEstado = COLORES_ESTADO[documento?.estado ?? 'pendiente']
   const esPendiente = !documento || documento.estado === 'pendiente'
 
@@ -128,10 +141,39 @@ export function DocumentoDetalleSheet({
           </View>
         )}
 
-        {documento?.monto != null && !esPendiente && (
+        {!esPendiente && (
           <View style={estilos.seccion}>
             <Text style={estilos.etiquetaCampo}>Monto registrado</Text>
-            <Text style={estilos.montoGuardado}>${documento.monto.toLocaleString('es-CL')}</Text>
+            {editandoMonto ? (
+              <View style={estilos.filaMontoEditor}>
+                <TextInput
+                  style={[estilos.inputMonto, { flex: 1 }]}
+                  placeholder="$ 0"
+                  placeholderTextColor={colores.textoSecundario}
+                  value={montoEdit}
+                  onChangeText={setMontoEdit}
+                  keyboardType="decimal-pad"
+                  autoFocus
+                />
+                <TouchableOpacity style={estilos.botonConfirmar} onPress={guardarMonto} activeOpacity={0.7}>
+                  <Text style={estilos.textoConfirmar}>✓</Text>
+                </TouchableOpacity>
+                <TouchableOpacity style={estilos.botonCancelar} onPress={() => setEditando(false)} activeOpacity={0.7}>
+                  <Text style={estilos.textoCancelar}>✕</Text>
+                </TouchableOpacity>
+              </View>
+            ) : (
+              <TouchableOpacity
+                style={estilos.filaMontoMostrar}
+                onPress={() => { setMontoEdit(documento?.monto != null ? String(documento.monto) : ''); setEditando(true) }}
+                activeOpacity={0.7}
+              >
+                <Text style={estilos.montoGuardado}>
+                  {documento?.monto != null ? `$${documento.monto.toLocaleString('es-CL')}` : 'Sin monto'}
+                </Text>
+                <Text style={estilos.iconoLapiz}>✏️</Text>
+              </TouchableOpacity>
+            )}
           </View>
         )}
 
@@ -203,6 +245,14 @@ function crearEstilos(c: Colores) {
     etiquetaCampo:      { fontSize: FUENTE.sm, color: c.textoSecundario, fontWeight: '500' },
     inputMonto:         { backgroundColor: c.fondo, borderRadius: RADIO.md, padding: ESPACIADO.md, fontSize: FUENTE.lg, color: c.textoPrimario, borderWidth: 1, borderColor: c.borde },
     montoGuardado:      { fontSize: FUENTE.xxl, fontWeight: '700', color: c.textoPrimario },
+    filaMontoMostrar:   { flexDirection: 'row', alignItems: 'center', gap: ESPACIADO.sm },
+    botonLapiz:         { padding: 4 },
+    iconoLapiz:         { fontSize: 16, transform: [{ scaleX: -1 }] },
+    filaMontoEditor:    { flexDirection: 'row', alignItems: 'center', gap: ESPACIADO.sm },
+    botonConfirmar:     { backgroundColor: c.acento, borderRadius: RADIO.md, paddingHorizontal: ESPACIADO.md, paddingVertical: ESPACIADO.sm },
+    textoConfirmar:     { color: c.blanco, fontSize: FUENTE.md, fontWeight: '700' },
+    botonCancelar:      { backgroundColor: c.superficie, borderRadius: RADIO.md, paddingHorizontal: ESPACIADO.md, paddingVertical: ESPACIADO.sm, borderWidth: 1, borderColor: c.borde },
+    textoCancelar:      { color: c.textoSecundario, fontSize: FUENTE.md, fontWeight: '700' },
     contenedorImagen:   { borderRadius: RADIO.lg, backgroundColor: c.superficie },
     imagen:             { width: '100%', height: 200, borderRadius: RADIO.lg },
     placeholderPDF:     { height: 120, alignItems: 'center', justifyContent: 'center', gap: ESPACIADO.sm },

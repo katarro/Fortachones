@@ -205,6 +205,23 @@ export async function subirDocumento(params: {
   return { datos: { ...data, url_archivo: urlFirmada }, error: null }
 }
 
+// ─── Actualizar monto ─────────────────────────────────────────────────────────
+
+export async function actualizarMonto(
+  documentoId: string,
+  monto: number | null
+): Promise<RespuestaApi<Documento>> {
+  const { data, error } = await insforge.database
+    .from('documentos')
+    .update({ monto })
+    .eq('id', documentoId)
+    .select()
+    .single<Documento>()
+
+  if (error) return { datos: null, error: error.message }
+  return { datos: data, error: null }
+}
+
 // ─── Marcar como pagado ───────────────────────────────────────────────────────
 
 export async function marcarComoPagado(

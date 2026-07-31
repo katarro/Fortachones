@@ -9,6 +9,7 @@ interface EstadoDocumentos {
   categoriaDocumentos: CategoriaDocumento[]
   cargando: boolean
   error: string | null
+  ultimaActualizacion: number
 
   // Acciones
   setPeriodoActual: (mes: number, anio: number) => void
@@ -43,12 +44,13 @@ export const useDocumentStore = create<EstadoDocumentos>((set, get) => ({
   categoriaDocumentos:  [],
   cargando:             false,
   error:                null,
+  ultimaActualizacion:  0,
 
   setPeriodoActual: (mes, anio) =>
     set({ mesActual: mes, anioActual: anio }),
 
   setCategoriaDocumentos: (categoriaDocumentos) =>
-    set({ categoriaDocumentos, cargando: false }),
+    set({ categoriaDocumentos, cargando: false, ultimaActualizacion: Date.now() }),
 
   setCargando: (cargando) => set({ cargando }),
 
