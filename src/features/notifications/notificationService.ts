@@ -116,8 +116,8 @@ export async function cancelarSiCompleto(
 async function enviarNotificacionComplecion(): Promise<void> {
   await Notifications.scheduleNotificationAsync({
     content: {
-      title: '🎉 ¡Todo al día! — Fortachones',
-      body:  'Subiste todas las boletas del mes. ¡Bien hecho!',
+      title: '🎉 ¡Todo al día Mi amor!',
+      body:  'Subimos todas las boletas del mes.\n¡A seguir Amandonos!',
       sound: true,
     },
     trigger: null,

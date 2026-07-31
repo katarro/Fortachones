@@ -17,7 +17,7 @@ import {
   eliminarDocumento,
 } from '../../src/features/documents/documentService'
 import { cancelarSiCompleto } from '../../src/features/notifications/notificationService'
-import { construirRutaStorage } from '../../src/lib/insforge'
+import { insforge, construirRutaStorage } from '../../src/lib/insforge'
 import {
   CATEGORIAS, COLORES_ESTADO,
   FUENTE, ESPACIADO, RADIO,
@@ -163,6 +163,11 @@ export default function PantallaCategoria() {
     )
   }
 
+  const imgHeaders = useMemo(() => {
+    try { return insforge.getHttpClient().getHeaders() as Record<string, string> }
+    catch { return {} }
+  }, [])
+
   const colorEstado = COLORES_ESTADO[documento?.estado ?? 'pendiente']
   const esPendiente = !documento || documento.estado === 'pendiente'
 
@@ -216,7 +221,11 @@ export default function PantallaCategoria() {
               ) : (
                 <Image
                   key={previsualizacion}
-                  source={{ uri: previsualizacion }}
+                  source={
+                    previsualizacion.startsWith('http')
+                      ? { uri: previsualizacion, headers: imgHeaders }
+                      : { uri: previsualizacion }
+                  }
                   style={estilos.imagen}
                   resizeMode="cover"
                 />

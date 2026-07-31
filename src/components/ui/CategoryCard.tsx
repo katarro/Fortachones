@@ -32,9 +32,7 @@ export function CategoryCard({ item, onPress }: PropsTarjetaCategoria) {
 
   const etiquetaEstado = esPendiente
     ? '⏳ Pendiente'
-    : estado === 'subido'
-    ? '✅ Subido'
-    : '💳 Pagado'
+    : '✅ Subido'
 
   return (
     <TouchableOpacity

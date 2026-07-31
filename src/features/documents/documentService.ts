@@ -16,12 +16,28 @@ import type {
 const BASE_URL = process.env.EXPO_PUBLIC_INSFORGE_URL ?? ''
 const ANON_KEY = process.env.EXPO_PUBLIC_INSFORGE_ANON_KEY ?? ''
 
+// Genera una URL firmada (1h) a partir de una ruta de storage o de una URL
+// completa antigua (formato: BASE_URL/api/storage/buckets/BUCKET/objects/PATH).
+async function generarUrlFirmada(rutaOUrl: string): Promise<string> {
+  const prefijo = `${BASE_URL}/api/storage/buckets/${BUCKET_DOCUMENTOS}/objects/`
+  const ruta = rutaOUrl.startsWith(prefijo)
+    ? rutaOUrl.slice(prefijo.length)
+    : rutaOUrl.startsWith('http')
+    ? rutaOUrl  // URL desconocida: devolver tal cual
+    : rutaOUrl  // ya es una ruta limpia
+
+  if (rutaOUrl.startsWith('http') && !rutaOUrl.startsWith(prefijo)) return rutaOUrl
+
+  const { data } = await insforge.storage.from(BUCKET_DOCUMENTOS).createSignedUrl(ruta, 3600)
+  return data?.signedUrl ?? rutaOUrl
+}
+
 async function subirArchivoStorage(params: {
   uri: string
   ruta: string
   mimeType: string
   extension: string
-}): Promise<{ url: string } | { error: string }> {
+}): Promise<{ path: string } | { error: string }> {
   const { uri, ruta, mimeType, extension } = params
 
   if (Platform.OS === 'web') {
@@ -29,13 +45,12 @@ async function subirArchivoStorage(params: {
     const blob = await response.blob()
     const { data, error } = await insforge.storage.from(BUCKET_DOCUMENTOS).upload(ruta, blob)
     if (error || !data) return { error: error?.message ?? 'Error al subir archivo' }
-    return { url: data.url }
+    return { path: ruta }
   }
 
   const authHeaders = insforge.getHttpClient().getHeaders()
   if (!authHeaders['Authorization']) return { error: 'Sesión no encontrada' }
 
-  // Tamaño del archivo (metadatos, sin leer contenido)
   let fileSize = 0
   try {
     const info = await FileSystem.getInfoAsync(uri, { size: true })
@@ -90,7 +105,7 @@ async function subirArchivoStorage(params: {
   }
 
   const key: string = strategy.key ?? ruta
-  return { url: `${BASE_URL}/api/storage/buckets/${BUCKET_DOCUMENTOS}/objects/${key}` }
+  return { path: key }
 }
 
 // ─── Obtener documentos de un mes ─────────────────────────────────────────────
@@ -115,10 +130,14 @@ export async function obtenerDocumentosMes(params: {
 
   const documentos = data as Documento[]
 
-  const resultado: CategoriaDocumento[] = LISTA_CATEGORIAS.map((categoria) => ({
-    categoria,
-    documento: documentos.find((d) => d.categoria === categoria.id) ?? null,
-  }))
+  const resultado: CategoriaDocumento[] = await Promise.all(
+    LISTA_CATEGORIAS.map(async (categoria) => {
+      const doc = documentos.find((d) => d.categoria === categoria.id) ?? null
+      if (!doc?.url_archivo) return { categoria, documento: doc }
+      const urlFirmada = await generarUrlFirmada(doc.url_archivo)
+      return { categoria, documento: { ...doc, url_archivo: urlFirmada } }
+    })
+  )
 
   return { datos: resultado, error: null }
 }
@@ -154,9 +173,10 @@ export async function subirDocumento(params: {
     return { datos: null, error: resultadoSubida.error }
   }
 
-  const urlArchivo = resultadoSubida.url
+  // Guardar la ruta limpia en BD (no la URL completa)
+  const rutaArchivo = resultadoSubida.path
 
-  // 4. Insertar o actualizar registro en BD
+  // 3. Insertar o actualizar registro en BD
   const { data, error: errorBD } = await insforge.database
     .from('documentos')
     .upsert(
@@ -165,7 +185,7 @@ export async function subirDocumento(params: {
         categoria:   categoriaId,
         mes,
         anio,
-        url_archivo: urlArchivo,
+        url_archivo: rutaArchivo,
         monto:       monto ?? null,
         estado:      'subido' as EstadoDocumento,
         subido_por:  usuarioId,
@@ -180,7 +200,9 @@ export async function subirDocumento(params: {
     return { datos: null, error: errorBD.message }
   }
 
-  return { datos: data, error: null }
+  // Generar URL firmada para mostrar inmediatamente en el componente
+  const urlFirmada = await generarUrlFirmada(rutaArchivo)
+  return { datos: { ...data, url_archivo: urlFirmada }, error: null }
 }
 
 // ─── Marcar como pagado ───────────────────────────────────────────────────────
@@ -249,5 +271,13 @@ export async function obtenerResumenAnual(params: {
     return { datos: null, error: error.message }
   }
 
-  return { datos: data as Documento[], error: null }
+  const documentos = data as Documento[]
+  const documentosConUrl = await Promise.all(
+    documentos.map(async (doc) => {
+      if (!doc.url_archivo) return doc
+      const urlFirmada = await generarUrlFirmada(doc.url_archivo)
+      return { ...doc, url_archivo: urlFirmada }
+    })
+  )
+  return { datos: documentosConUrl, error: null }
 }

@@ -64,7 +64,7 @@ export function DocumentoDetalleSheet({
   async function abrirCamara() {
     const permiso = await ImagePicker.requestCameraPermissionsAsync()
     if (!permiso.granted) { Alert.alert('Permiso necesario', 'Habilita la cámara en ajustes'); return }
-    const resultado = await ImagePicker.launchCameraAsync({ mediaTypes: ImagePicker.MediaTypeOptions.Images, quality: 0.8 })
+    const resultado = await ImagePicker.launchCameraAsync({ mediaTypes: 'images', quality: 0.8 })
     if (!resultado.canceled) await procesarArchivo(resultado.assets[0].uri, 'jpg')
   }
 
@@ -80,16 +80,21 @@ export function DocumentoDetalleSheet({
     if (!hogarId || !usuarioId) return
     setPrev(uri)
     setSubiendo(true)
-    const montoNum = monto.trim() ? parseFloat(monto.replace(',', '.')) : undefined
-    const { datos, error } = await subirDocumento({
-      hogarId, usuarioId, categoriaId,
-      mes: mesActual, anio: anioActual,
-      uriArchivo: uri, extension, monto: montoNum,
-    })
-    setSubiendo(false)
-    if (error || !datos) { Alert.alert('Error', error ?? 'No se pudo subir el documento'); return }
-    setDocumento(datos)
-    await refrescarStore()
+    try {
+      const montoNum = monto.trim() ? parseFloat(monto.replace(',', '.')) : undefined
+      const { datos, error } = await subirDocumento({
+        hogarId, usuarioId, categoriaId,
+        mes: mesActual, anio: anioActual,
+        uriArchivo: uri, extension, monto: montoNum,
+      })
+      if (error || !datos) { Alert.alert('Error', error ?? 'No se pudo subir el documento'); return }
+      setDocumento(datos)
+      await refrescarStore()
+    } catch (e: any) {
+      Alert.alert('Error', e?.message ?? 'No se pudo subir el documento')
+    } finally {
+      setSubiendo(false)
+    }
   }
 
   const colorEstado = COLORES_ESTADO[documento?.estado ?? 'pendiente']
@@ -104,7 +109,7 @@ export function DocumentoDetalleSheet({
           <View style={[estilos.badgeEstado, { backgroundColor: `${colorEstado}22` }]}>
             <View style={[estilos.puntito, { backgroundColor: colorEstado }]} />
             <Text style={[estilos.textoEstado, { color: colorEstado }]}>
-              {esPendiente ? 'Pendiente' : documento?.estado === 'subido' ? 'Subido' : 'Pagado'}
+              {esPendiente ? 'Pendiente' : documento?.estado === 'subido' ? 'Subido' : 'Pendiente'}
             </Text>
           </View>
         </View>
