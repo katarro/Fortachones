@@ -52,13 +52,11 @@ export const DIAS_RECORDATORIO = [1, 5, 10]
 export const COLORES_ESTADO = {
   pendiente: '#94A3B8',
   subido:    '#22C55E',
-  pagado:    '#0EA5E9',
 } as const
 
 export const ETIQUETAS_ESTADO = {
   pendiente: 'Pendiente',
   subido:    'Subido',
-  pagado:    'Pagado',
 } as const
 
 // ─── Paleta Modo Oscuro (fondo actual) ────────────────────────────────────────

@@ -122,7 +122,7 @@ export function DocumentoDetalleSheet({
           <View style={[estilos.badgeEstado, { backgroundColor: `${colorEstado}22` }]}>
             <View style={[estilos.puntito, { backgroundColor: colorEstado }]} />
             <Text style={[estilos.textoEstado, { color: colorEstado }]}>
-              {esPendiente ? 'Pendiente' : documento?.estado === 'subido' ? 'Subido' : 'Pendiente'}
+              {esPendiente ? 'Pendiente' : 'Subido'}
             </Text>
           </View>
         </View>

@@ -33,7 +33,7 @@ export interface Hogar {
 
 // ─── Documentos ───────────────────────────────────────────────────────────────
 
-export type EstadoDocumento = 'pendiente' | 'subido' | 'pagado'
+export type EstadoDocumento = 'pendiente' | 'subido'
 
 export interface Documento {
   id: string

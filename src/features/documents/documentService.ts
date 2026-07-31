@@ -222,25 +222,6 @@ export async function actualizarMonto(
   return { datos: data, error: null }
 }
 
-// ─── Marcar como pagado ───────────────────────────────────────────────────────
-
-export async function marcarComoPagado(
-  documentoId: string
-): Promise<RespuestaApi<Documento>> {
-  const { data, error } = await insforge.database
-    .from('documentos')
-    .update({ estado: 'pagado' as EstadoDocumento })
-    .eq('id', documentoId)
-    .select()
-    .single<Documento>()
-
-  if (error) {
-    return { datos: null, error: error.message }
-  }
-
-  return { datos: data, error: null }
-}
-
 // ─── Eliminar documento ───────────────────────────────────────────────────────
 
 export async function eliminarDocumento(params: {
