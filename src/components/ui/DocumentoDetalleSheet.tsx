@@ -12,7 +12,6 @@ import { useDocumentStore } from '../../features/documents/documentStore'
 import {
   obtenerDocumentosMes,
   subirDocumento,
-  marcarComoPagado,
 } from '../../features/documents/documentService'
 import { cancelarSiCompleto } from '../../features/notifications/notificationService'
 import { CATEGORIAS, COLORES_ESTADO, FUENTE, ESPACIADO, RADIO } from '../../lib/constants'
@@ -34,7 +33,6 @@ export function DocumentoDetalleSheet({
 
   const [documento, setDocumento]   = useState<Documento | null>(null)
   const [monto, setMonto]           = useState('')
-  const [cargando, setCargando]     = useState(false)
   const [subiendo, setSubiendo]     = useState(false)
   const [previsualizacion, setPrev] = useState<string | null>(null)
 
@@ -94,19 +92,8 @@ export function DocumentoDetalleSheet({
     await refrescarStore()
   }
 
-  async function handlePagado() {
-    if (!documento) return
-    setCargando(true)
-    const { datos, error } = await marcarComoPagado(documento.id)
-    setCargando(false)
-    if (error) { Alert.alert('Error', error); return }
-    setDocumento(datos)
-    await refrescarStore()
-  }
-
   const colorEstado = COLORES_ESTADO[documento?.estado ?? 'pendiente']
   const esPendiente = !documento || documento.estado === 'pendiente'
-  const esPagado    = documento?.estado === 'pagado'
 
   return (
     <View style={{ flex: 1 }}>
@@ -147,13 +134,18 @@ export function DocumentoDetalleSheet({
           <View style={estilos.seccion}>
             <Text style={estilos.etiquetaCampo}>Documento</Text>
             <View style={estilos.contenedorImagen}>
-              {previsualizacion.endsWith('.pdf') ? (
+              {previsualizacion.toLowerCase().includes('.pdf') ? (
                 <View style={estilos.placeholderPDF}>
                   <Text style={estilos.iconoPDF}>📄</Text>
                   <Text style={estilos.textoPDF}>Archivo PDF</Text>
                 </View>
               ) : (
-                <Image source={{ uri: previsualizacion }} style={estilos.imagen} resizeMode="cover" />
+                <Image
+                  key={previsualizacion}
+                  source={{ uri: previsualizacion }}
+                  style={estilos.imagen}
+                  resizeMode="cover"
+                />
               )}
             </View>
           </View>
@@ -177,16 +169,6 @@ export function DocumentoDetalleSheet({
                 <Text style={estilos.sublabelUpload}>{documento ? 'con cámara' : 'Tomar foto'}</Text>
               </TouchableOpacity>
             </View>
-          )}
-
-          {documento && !esPagado && !esPendiente && (
-            <TouchableOpacity
-              style={[estilos.botonPrimario, { backgroundColor: colores.exito }]}
-              onPress={handlePagado}
-              disabled={cargando}
-            >
-              <Text style={estilos.textoBotonPrimario}>✓  Marcar como pagado</Text>
-            </TouchableOpacity>
           )}
         </View>
       </View>
@@ -216,7 +198,7 @@ function crearEstilos(c: Colores) {
     etiquetaCampo:      { fontSize: FUENTE.sm, color: c.textoSecundario, fontWeight: '500' },
     inputMonto:         { backgroundColor: c.fondo, borderRadius: RADIO.md, padding: ESPACIADO.md, fontSize: FUENTE.lg, color: c.textoPrimario, borderWidth: 1, borderColor: c.borde },
     montoGuardado:      { fontSize: FUENTE.xxl, fontWeight: '700', color: c.textoPrimario },
-    contenedorImagen:   { borderRadius: RADIO.lg, backgroundColor: c.superficie, overflow: 'hidden' },
+    contenedorImagen:   { borderRadius: RADIO.lg, backgroundColor: c.superficie },
     imagen:             { width: '100%', height: 200, borderRadius: RADIO.lg },
     placeholderPDF:     { height: 120, alignItems: 'center', justifyContent: 'center', gap: ESPACIADO.sm },
     iconoPDF:           { fontSize: 40 },
@@ -227,8 +209,6 @@ function crearEstilos(c: Colores) {
     iconoUpload:        { fontSize: 30 },
     labelUpload:        { color: c.blanco, fontSize: FUENTE.sm, fontWeight: '700' },
     sublabelUpload:     { color: `${c.blanco}BB`, fontSize: FUENTE.xs },
-    botonPrimario:      { borderRadius: RADIO.md, padding: ESPACIADO.md, alignItems: 'center' },
-    textoBotonPrimario: { color: c.blanco, fontSize: FUENTE.md, fontWeight: '600' },
     overlaySubida:      { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.45)' },
     overlaySubidaCard:  { borderRadius: RADIO.lg, padding: ESPACIADO.xl, alignItems: 'center', gap: ESPACIADO.md, minWidth: 160 },
     textoSubiendo:      { fontSize: FUENTE.md, fontWeight: '500' },

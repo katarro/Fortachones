@@ -1,9 +1,9 @@
 import { useState, useEffect, useCallback, useMemo } from 'react'
 import {
   View, Text, TouchableOpacity, StyleSheet,
-  ActivityIndicator, Alert, TextInput, ScrollView, Image, Platform,
+  ActivityIndicator, Alert, TextInput, ScrollView, Image,
 } from 'react-native'
-import { useLocalSearchParams, router } from 'expo-router'
+import { useLocalSearchParams } from 'expo-router'
 import * as ImagePicker from 'expo-image-picker'
 import * as DocumentPicker from 'expo-document-picker'
 import { SafeAreaView } from 'react-native-safe-area-context'
@@ -14,7 +14,6 @@ import { useDocumentStore } from '../../src/features/documents/documentStore'
 import {
   obtenerDocumentosMes,
   subirDocumento,
-  marcarComoPagado,
   eliminarDocumento,
 } from '../../src/features/documents/documentService'
 import { cancelarSiCompleto } from '../../src/features/notifications/notificationService'
@@ -129,16 +128,6 @@ export default function PantallaCategoria() {
     await refrescarStore()
   }
 
-  async function handlePagado() {
-    if (!documento) return
-    setCargando(true)
-    const { datos, error } = await marcarComoPagado(documento.id)
-    setCargando(false)
-    if (error) { Alert.alert('Error', error); return }
-    setDocumento(datos)
-    await refrescarStore()
-  }
-
   async function handleEliminar() {
     if (!documento || !hogarId) return
 
@@ -176,7 +165,6 @@ export default function PantallaCategoria() {
 
   const colorEstado = COLORES_ESTADO[documento?.estado ?? 'pendiente']
   const esPendiente = !documento || documento.estado === 'pendiente'
-  const esPagado    = documento?.estado === 'pagado'
 
   return (
     <SafeAreaView style={estilos.contenedor} edges={['bottom']}>
@@ -220,13 +208,14 @@ export default function PantallaCategoria() {
           <View style={estilos.seccion}>
             <Text style={estilos.etiquetaCampo}>Documento</Text>
             <View style={estilos.contenedorImagen}>
-              {previsualizacion.endsWith('.pdf') ? (
+              {previsualizacion.toLowerCase().includes('.pdf') ? (
                 <View style={estilos.placeholderPDF}>
                   <Text style={estilos.iconoPDF}>📄</Text>
                   <Text style={estilos.textoPDF}>Archivo PDF</Text>
                 </View>
               ) : (
                 <Image
+                  key={previsualizacion}
                   source={{ uri: previsualizacion }}
                   style={estilos.imagen}
                   resizeMode="cover"
@@ -239,11 +228,6 @@ export default function PantallaCategoria() {
         <View style={estilos.seccionBotones}>
           {(esPendiente || documento) && (
             <View style={estilos.filaUpload}>
-              <TouchableOpacity style={estilos.botonUpload} onPress={abrirCamara} activeOpacity={0.8}>
-                <Text style={estilos.iconoUpload}>📷</Text>
-                <Text style={estilos.labelUpload}>{documento ? 'Reemplazar' : 'Cámara'}</Text>
-                <Text style={estilos.sublabelUpload}>{documento ? 'con cámara' : 'Tomar foto'}</Text>
-              </TouchableOpacity>
               <TouchableOpacity
                 style={[estilos.botonUpload, { backgroundColor: colores.superficie, borderWidth: 1, borderColor: colores.borde }]}
                 onPress={abrirArchivos}
@@ -253,17 +237,12 @@ export default function PantallaCategoria() {
                 <Text style={[estilos.labelUpload, { color: colores.textoPrimario }]}>{documento ? 'Reemplazar' : 'Archivo'}</Text>
                 <Text style={[estilos.sublabelUpload, { color: colores.textoSecundario }]}>{documento ? 'con archivo' : 'PDF o imagen'}</Text>
               </TouchableOpacity>
+              <TouchableOpacity style={estilos.botonUpload} onPress={abrirCamara} activeOpacity={0.8}>
+                <Text style={estilos.iconoUpload}>📷</Text>
+                <Text style={estilos.labelUpload}>{documento ? 'Reemplazar' : 'Cámara'}</Text>
+                <Text style={estilos.sublabelUpload}>{documento ? 'con cámara' : 'Tomar foto'}</Text>
+              </TouchableOpacity>
             </View>
-          )}
-
-          {documento && !esPagado && !esPendiente && (
-            <TouchableOpacity
-              style={[estilos.botonPrimario, { backgroundColor: colores.exito }]}
-              onPress={handlePagado}
-              disabled={cargando}
-            >
-              <Text style={estilos.textoBotonPrimario}>✓  Marcar como pagado</Text>
-            </TouchableOpacity>
           )}
 
           {documento && (
@@ -305,8 +284,8 @@ function crearEstilos(c: Colores) {
     etiquetaCampo:        { fontSize: FUENTE.sm, color: c.textoSecundario, fontWeight: '500' },
     inputMonto:           { backgroundColor: c.superficie, borderRadius: RADIO.md, padding: ESPACIADO.md, fontSize: FUENTE.lg, color: c.textoPrimario, borderWidth: 1, borderColor: c.borde },
     montoGuardado:        { fontSize: FUENTE.xxl, fontWeight: '700', color: c.textoPrimario },
-    contenedorImagen:     { borderRadius: RADIO.lg, overflow: 'hidden', backgroundColor: c.superficie },
-    imagen:               { width: '100%', height: 200 },
+    contenedorImagen:     { borderRadius: RADIO.lg, backgroundColor: c.superficie },
+    imagen:               { width: '100%', height: 200, borderRadius: RADIO.lg },
     placeholderPDF:       { height: 120, alignItems: 'center', justifyContent: 'center', gap: ESPACIADO.sm },
     iconoPDF:             { fontSize: 40 },
     textoPDF:             { fontSize: FUENTE.sm, color: c.textoSecundario },
@@ -316,8 +295,6 @@ function crearEstilos(c: Colores) {
     iconoUpload:          { fontSize: 30 },
     labelUpload:          { color: c.blanco, fontSize: FUENTE.sm, fontWeight: '700' },
     sublabelUpload:       { color: `${c.blanco}BB`, fontSize: FUENTE.xs },
-    botonPrimario:        { backgroundColor: c.acento, borderRadius: RADIO.md, padding: ESPACIADO.md, alignItems: 'center' },
-    textoBotonPrimario:   { color: c.blanco, fontSize: FUENTE.md, fontWeight: '600' },
     botonEliminar:        { padding: ESPACIADO.md, alignItems: 'center', marginTop: ESPACIADO.sm },
     textoEliminar:        { color: c.error, fontSize: FUENTE.sm, fontWeight: '500' },
     overlaySubida:        { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.45)' },
