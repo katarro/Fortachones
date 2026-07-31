@@ -38,6 +38,12 @@
     "newArchEnabled": true,
     "experiments": {
       "typedRoutes": true
+    },
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "e73f2d6e-11f5-434b-98b4-7ceb4da46328"
+      }
     }
   }
 }
