@@ -6,12 +6,13 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useThemeStore } from '../../src/features/theme/themeStore'
 import { useTabNavStore } from '../../src/features/nav/tabNavStore'
+import JuegoScreen from '../../src/components/game/JuegoScreen'
 
-import HistoryScreen  from './history'
-import IndexScreen    from './index'
-import ComprasScreen  from './compras-futuras'
+import HistoryScreen from './history'
+import IndexScreen   from './index'
+import ComprasScreen from './compras-futuras'
 
-const { width: SCREEN_WIDTH } = Dimensions.get('window')
+const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window')
 
 const SCREENS = [HistoryScreen, IndexScreen, ComprasScreen]
 const INITIAL_INDEX = 1
@@ -27,14 +28,14 @@ export default function TabsLayout() {
   const { bottom }  = useSafeAreaInsets()
   const { requestedTabIndex, clearRequestedTab } = useTabNavStore()
 
+  // ─── Horizontal pager state ──────────────────────────────────────────────────
   const [activeIndex, setActiveIndex] = useState(INITIAL_INDEX)
   const activeIndexRef = useRef(INITIAL_INDEX)
 
-  const offsetX     = useRef(new Animated.Value(-INITIAL_INDEX * SCREEN_WIDTH)).current
-  const currentX    = useRef(-INITIAL_INDEX * SCREEN_WIDTH)
-  const dragStartX  = useRef(-INITIAL_INDEX * SCREEN_WIDTH)
+  const offsetX    = useRef(new Animated.Value(-INITIAL_INDEX * SCREEN_WIDTH)).current
+  const currentX   = useRef(-INITIAL_INDEX * SCREEN_WIDTH)
+  const dragStartX = useRef(-INITIAL_INDEX * SCREEN_WIDTH)
 
-  // Track animated value for use in gesture handler
   useEffect(() => {
     const id = offsetX.addListener(({ value }) => { currentX.current = value })
     return () => offsetX.removeListener(id)
@@ -45,14 +46,13 @@ export default function TabsLayout() {
     activeIndexRef.current = index
     setActiveIndex(index)
     Animated.spring(offsetX, {
-      toValue:        target,
+      toValue:         target,
       useNativeDriver: true,
-      tension:        120,
-      friction:       14,
+      tension:         120,
+      friction:        14,
     }).start()
   }, [offsetX])
 
-  // Respond to programmatic tab requests (e.g., from history screen)
   useEffect(() => {
     if (requestedTabIndex !== null) {
       animateTo(requestedTabIndex)
@@ -60,7 +60,21 @@ export default function TabsLayout() {
     }
   }, [requestedTabIndex, animateTo, clearRequestedTab])
 
-  const panResponder = useRef(
+  // ─── Vertical pager state ────────────────────────────────────────────────────
+  const [juegoVisible, setJuegoVisible] = useState(false)
+  const verticalIndexRef = useRef(0)
+
+  const offsetY    = useRef(new Animated.Value(0)).current
+  const currentY   = useRef(0)
+  const dragStartY = useRef(0)
+
+  useEffect(() => {
+    const id = offsetY.addListener(({ value }) => { currentY.current = value })
+    return () => offsetY.removeListener(id)
+  }, [])
+
+  // ─── Horizontal pan responder ────────────────────────────────────────────────
+  const horizontalPan = useRef(
     PanResponder.create({
       onMoveShouldSetPanResponder: (_, { dx, dy }) =>
         Math.abs(dx) > Math.abs(dy) * 2 && Math.abs(dx) > 10,
@@ -78,33 +92,78 @@ export default function TabsLayout() {
       },
 
       onPanResponderRelease: (_, { dx, vx }) => {
-        const finalX  = Math.max(
+        const finalX = Math.max(
           -(SCREENS.length - 1) * SCREEN_WIDTH,
           Math.min(0, dragStartX.current + dx),
         )
         let target = Math.round(-finalX / SCREEN_WIDTH)
         target = Math.max(0, Math.min(SCREENS.length - 1, target))
 
-        // Velocity nudge: fast flick goes one more step in that direction
         if (vx < -0.5 && target < SCREENS.length - 1) target++
         if (vx >  0.5 && target > 0)                  target--
 
         activeIndexRef.current = target
         setActiveIndex(target)
         Animated.spring(offsetX, {
-          toValue:        -target * SCREEN_WIDTH,
+          toValue:         -target * SCREEN_WIDTH,
           useNativeDriver: true,
-          tension:        120,
-          friction:       14,
+          tension:         120,
+          friction:        14,
         }).start()
       },
 
       onPanResponderTerminate: () => {
         Animated.spring(offsetX, {
-          toValue:        -activeIndexRef.current * SCREEN_WIDTH,
+          toValue:         -activeIndexRef.current * SCREEN_WIDTH,
           useNativeDriver: true,
-          tension:        120,
-          friction:       14,
+          tension:         120,
+          friction:        14,
+        }).start()
+      },
+    })
+  ).current
+
+  // ─── Vertical pan responder ──────────────────────────────────────────────────
+  const verticalPan = useRef(
+    PanResponder.create({
+      onMoveShouldSetPanResponder: (_, { dx, dy }) =>
+        Math.abs(dy) > Math.abs(dx) * 2 && Math.abs(dy) > 15,
+
+      onPanResponderGrant: () => {
+        offsetY.stopAnimation()
+        dragStartY.current = currentY.current
+      },
+
+      onPanResponderMove: (_, { dy }) => {
+        const raw     = dragStartY.current + dy
+        const clamped = Math.max(-SCREEN_HEIGHT, Math.min(0, raw))
+        offsetY.setValue(clamped)
+      },
+
+      onPanResponderRelease: (_, { dy, vy }) => {
+        const finalY = Math.max(-SCREEN_HEIGHT, Math.min(0, dragStartY.current + dy))
+        let target = Math.round(-finalY / SCREEN_HEIGHT)
+        target = Math.max(0, Math.min(1, target))
+
+        if (vy < -0.5 && verticalIndexRef.current === 0) target = 1
+        if (vy >  0.5 && verticalIndexRef.current === 1) target = 0
+
+        verticalIndexRef.current = target
+        setJuegoVisible(target === 1)
+        Animated.spring(offsetY, {
+          toValue:         -target * SCREEN_HEIGHT,
+          useNativeDriver: true,
+          tension:         120,
+          friction:        14,
+        }).start()
+      },
+
+      onPanResponderTerminate: () => {
+        Animated.spring(offsetY, {
+          toValue:         -verticalIndexRef.current * SCREEN_HEIGHT,
+          useNativeDriver: true,
+          tension:         120,
+          friction:        14,
         }).start()
       },
     })
@@ -112,68 +171,116 @@ export default function TabsLayout() {
 
   return (
     <View style={styles.root}>
-      {/* Pager */}
-      <View style={styles.pager} {...panResponder.panHandlers}>
-        <Animated.View
-          style={[
-            styles.row,
-            {
-              width:     SCREEN_WIDTH * SCREENS.length,
-              transform: [{ translateX: offsetX }],
-            },
-          ]}
-        >
-          {SCREENS.map((Screen, i) => (
-            <View key={i} style={[styles.screen, { backgroundColor: colores.fondo }]}>
-              <Screen />
-            </View>
-          ))}
-        </Animated.View>
-      </View>
-
-      {/* Tab bar */}
-      <View
-        style={[
-          styles.tabBar,
-          {
-            backgroundColor: colores.superficie,
-            borderTopColor:  colores.borde,
-            borderTopWidth:  1,
-            height:          60 + bottom,
-            paddingBottom:   8 + bottom,
-          },
-        ]}
+      <Animated.View
+        style={[styles.verticalPager, { transform: [{ translateY: offsetY }] }]}
       >
-        {TABS.map((tab, i) => {
-          const active = i === activeIndex
-          return (
-            <Pressable key={i} style={styles.tabItem} onPress={() => animateTo(i)}>
-              <Text style={{ fontSize: 20, opacity: active ? 1 : 0.5 }}>
-                {tab.emoji}
-              </Text>
-              <Text
-                style={{
-                  fontSize:   11,
-                  fontWeight: '500',
-                  color:      active ? colores.acento : colores.textoSecundario,
-                  marginTop:  2,
-                }}
-              >
-                {tab.label}
-              </Text>
-            </Pressable>
-          )
-        })}
-      </View>
+        {/* ── Page 1: Tabs ────────────────────────────────────────────────────── */}
+        <View style={[styles.page, { backgroundColor: colores.fondo }]}>
+
+          {/* Horizontal pager */}
+          <View style={styles.pager} {...horizontalPan.panHandlers}>
+            <Animated.View
+              style={[
+                styles.row,
+                {
+                  width:     SCREEN_WIDTH * SCREENS.length,
+                  transform: [{ translateX: offsetX }],
+                },
+              ]}
+            >
+              {SCREENS.map((Screen, i) => (
+                <View key={i} style={[styles.screen, { backgroundColor: colores.fondo }]}>
+                  <Screen />
+                </View>
+              ))}
+            </Animated.View>
+          </View>
+
+          {/* Swipe-up handle — dedicated vertical gesture zone */}
+          <View
+            {...verticalPan.panHandlers}
+            style={[styles.swipeHandle, { backgroundColor: colores.superficie }]}
+          >
+            <View style={[styles.handlePill, { backgroundColor: colores.borde }]} />
+            <Text style={[styles.handleLabel, { color: colores.textoSecundario }]}>
+              💖  Juego
+            </Text>
+          </View>
+
+          {/* Tab bar */}
+          <View
+            style={[
+              styles.tabBar,
+              {
+                backgroundColor: colores.superficie,
+                borderTopColor:  colores.borde,
+                borderTopWidth:  1,
+                height:          60 + bottom,
+                paddingBottom:   8 + bottom,
+              },
+            ]}
+          >
+            {TABS.map((tab, i) => {
+              const active = i === activeIndex
+              return (
+                <Pressable key={i} style={styles.tabItem} onPress={() => animateTo(i)}>
+                  <Text style={{ fontSize: 20, opacity: active ? 1 : 0.5 }}>
+                    {tab.emoji}
+                  </Text>
+                  <Text
+                    style={{
+                      fontSize:   11,
+                      fontWeight: '500',
+                      color:      active ? colores.acento : colores.textoSecundario,
+                      marginTop:  2,
+                    }}
+                  >
+                    {tab.label}
+                  </Text>
+                </Pressable>
+              )
+            })}
+          </View>
+        </View>
+
+        {/* ── Page 2: Game ────────────────────────────────────────────────────── */}
+        <View
+          style={styles.page}
+          pointerEvents={juegoVisible ? 'auto' : 'none'}
+        >
+          <JuegoScreen
+            activo={juegoVisible}
+            closeHandlers={verticalPan.panHandlers as Record<string, unknown>}
+          />
+        </View>
+      </Animated.View>
     </View>
   )
 }
 
 const styles = StyleSheet.create({
-  root:    { flex: 1 },
-  pager:   { flex: 1, overflow: 'hidden' },
-  row:     { flexDirection: 'row', height: '100%' },
-  screen:  { width: SCREEN_WIDTH },
+  root:          { flex: 1, overflow: 'hidden' },
+  verticalPager: { height: SCREEN_HEIGHT * 2 },
+  page:          { height: SCREEN_HEIGHT },
+  pager:         { flex: 1, overflow: 'hidden' },
+  row:           { flexDirection: 'row', height: '100%' },
+  screen:        { width: SCREEN_WIDTH },
+  swipeHandle: {
+    height:          28,
+    alignItems:      'center',
+    justifyContent:  'center',
+    flexDirection:   'row',
+  },
+  handlePill: {
+    width:        32,
+    height:       4,
+    borderRadius: 99,
+    marginRight:  8,
+  },
+  handleLabel: {
+    fontSize:   12,
+    fontWeight: '500',
+  },
   tabBar:  { flexDirection: 'row', alignItems: 'center' },
   tabItem: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingTop: 8 },
 })

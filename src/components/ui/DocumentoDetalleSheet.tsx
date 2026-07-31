@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useMemo } from 'react'
 import {
   View, Text, TouchableOpacity, StyleSheet,
-  ActivityIndicator, Alert, TextInput, Image,
+  ActivityIndicator, Alert, TextInput, Image, Modal, Dimensions, StatusBar,
 } from 'react-native'
 import * as ImagePicker from 'expo-image-picker'
 import * as DocumentPicker from 'expo-document-picker'
@@ -38,6 +38,7 @@ export function DocumentoDetalleSheet({
   const [previsualizacion, setPrev]   = useState<string | null>(null)
   const [editandoMonto, setEditando]  = useState(false)
   const [montoEdit, setMontoEdit]     = useState('')
+  const [imagenAmpliada, setImagenAmpliada] = useState(false)
 
   const hogarId   = usuario?.perfil?.hogar_id
   const usuarioId = usuario?.id
@@ -187,12 +188,14 @@ export function DocumentoDetalleSheet({
                   <Text style={estilos.textoPDF}>Archivo PDF</Text>
                 </View>
               ) : (
-                <Image
-                  key={previsualizacion}
-                  source={{ uri: previsualizacion }}
-                  style={estilos.imagen}
-                  resizeMode="cover"
-                />
+                <TouchableOpacity activeOpacity={0.9} onPress={() => setImagenAmpliada(true)}>
+                  <Image
+                    key={previsualizacion}
+                    source={{ uri: previsualizacion }}
+                    style={estilos.imagen}
+                    resizeMode="cover"
+                  />
+                </TouchableOpacity>
               )}
             </View>
           </View>
@@ -219,6 +222,22 @@ export function DocumentoDetalleSheet({
           )}
         </View>
       </View>
+
+      <Modal visible={imagenAmpliada} transparent animationType="fade" onRequestClose={() => setImagenAmpliada(false)}>
+        <StatusBar hidden />
+        <View style={estilos.modalOverlay}>
+          <TouchableOpacity style={estilos.modalCerrar} onPress={() => setImagenAmpliada(false)} activeOpacity={0.8}>
+            <Text style={estilos.modalCerrarTexto}>✕</Text>
+          </TouchableOpacity>
+          {previsualizacion && (
+            <Image
+              source={{ uri: previsualizacion }}
+              style={estilos.imagenAmpliada}
+              resizeMode="contain"
+            />
+          )}
+        </View>
+      </Modal>
 
       {subiendo && (
         <View style={estilos.overlaySubida}>
@@ -267,5 +286,9 @@ function crearEstilos(c: Colores) {
     overlaySubida:      { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.45)' },
     overlaySubidaCard:  { borderRadius: RADIO.lg, padding: ESPACIADO.xl, alignItems: 'center', gap: ESPACIADO.md, minWidth: 160 },
     textoSubiendo:      { fontSize: FUENTE.md, fontWeight: '500' },
+    modalOverlay:       { flex: 1, backgroundColor: '#000', alignItems: 'center', justifyContent: 'center' },
+    imagenAmpliada:     { width: Dimensions.get('window').width, height: Dimensions.get('window').height },
+    modalCerrar:        { position: 'absolute', top: 48, right: 20, zIndex: 10, backgroundColor: 'rgba(0,0,0,0.55)', borderRadius: RADIO.full, width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
+    modalCerrarTexto:   { color: '#fff', fontSize: FUENTE.md, fontWeight: '700' },
   })
 }
