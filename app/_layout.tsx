@@ -13,21 +13,22 @@ export default function RootLayout() {
 
   useEffect(() => {
     inicializarNotificaciones()
+    let unsubscribe: (() => void) | null = null
 
     async function inicializar() {
       setCargando(true)
       const usuario = await obtenerUsuarioActual()
       setUsuario(usuario)
       await solicitarPermisos()
+
+      // Listener se configura DESPUÉS de restaurar la sesión para evitar que
+      // un disparo inicial con null sobreescriba la sesión restaurada
+      unsubscribe = escucharCambiosAuth((u) => setUsuario(u))
     }
 
     inicializar()
 
-    const unsubscribe = escucharCambiosAuth((usuario) => {
-      setUsuario(usuario)
-    })
-
-    return () => unsubscribe()
+    return () => { unsubscribe?.() }
   }, [])
 
   useEffect(() => {
