@@ -17,6 +17,7 @@ import { obtenerDocumentosMes } from '../../src/features/documents/documentServi
 import { CategoryCard } from '../../src/components/ui/CategoryCard'
 import { MonthNavigator } from '../../src/components/ui/MonthNavigator'
 import { useThemeStore, type Colores } from '../../src/features/theme/themeStore'
+import { useSidebarStore } from '../../src/features/ui/sidebarStore'
 import { FUENTE, ESPACIADO } from '../../src/lib/constants'
 import type { CategoriaDocumento, CategoriaId } from '../../src/types'
 
@@ -24,7 +25,8 @@ const { width: ANCHO_PANTALLA, height: ALTURA_PANTALLA } = Dimensions.get('windo
 const SHEET_HEIGHT = ALTURA_PANTALLA * 0.82
 
 export default function PantallaDashboard() {
-  const { colores, modo, toggleModo } = useThemeStore()
+  const { colores } = useThemeStore()
+  const { abrir } = useSidebarStore()
   const estilos = useMemo(() => crearEstilos(colores), [colores])
 
   const usuario       = useAuthStore((s) => s.usuario)
@@ -185,8 +187,8 @@ export default function PantallaDashboard() {
               </Pressable>
               <Text style={estilos.resumen}>{subidos}/{total} boletas subidas</Text>
             </View>
-            <TouchableOpacity onPress={toggleModo} style={estilos.botonTema} activeOpacity={0.7}>
-              <Text style={estilos.iconoTema}>{modo === 'dark' ? '☀️' : '🌙'}</Text>
+            <TouchableOpacity onPress={abrir} style={estilos.botonTema} activeOpacity={0.7}>
+              <Text style={[estilos.iconoTema, { color: colores.textoPrimario }]}>☰</Text>
             </TouchableOpacity>
           </View>
         </View>

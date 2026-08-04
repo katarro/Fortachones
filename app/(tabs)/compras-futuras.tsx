@@ -10,6 +10,7 @@ import { Skeleton } from '../../src/components/ui/Skeleton'
 import * as ImagePicker from 'expo-image-picker'
 import { useAuthStore } from '../../src/features/auth/authStore'
 import { useThemeStore, type Colores } from '../../src/features/theme/themeStore'
+import { useSidebarStore } from '../../src/features/ui/sidebarStore'
 import {
   obtenerComprasFuturas,
   agregarCompraFutura,
@@ -92,7 +93,8 @@ function ItemCompra({
 // ─── Pantalla principal ───────────────────────────────────────────────────────
 
 export default function PantallaComprasFuturas() {
-  const { colores, modo, toggleModo } = useThemeStore()
+  const { colores } = useThemeStore()
+  const { abrir } = useSidebarStore()
   const estilos = useMemo(() => crearEstilos(colores), [colores])
   const usuario = useAuthStore((s) => s.usuario)
   const hogarId = usuario?.perfil?.hogar_id ?? ''
@@ -367,8 +369,8 @@ export default function PantallaComprasFuturas() {
             <Text style={estilos.titulo}>Lista de compras 🛒</Text>
             <Text style={estilos.subtitulo}>Toca un ítem para ver el detalle</Text>
           </View>
-          <TouchableOpacity onPress={toggleModo} style={estilos.botonTema} activeOpacity={0.7}>
-            <Text style={estilos.iconoTema}>{modo === 'dark' ? '☀️' : '🌙'}</Text>
+          <TouchableOpacity onPress={abrir} style={estilos.botonTema} activeOpacity={0.7}>
+            <Text style={[estilos.iconoTema, { color: colores.textoPrimario }]}>☰</Text>
           </TouchableOpacity>
         </View>
 

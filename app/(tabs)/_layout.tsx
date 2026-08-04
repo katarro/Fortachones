@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useThemeStore } from '../../src/features/theme/themeStore'
 import { useTabNavStore } from '../../src/features/nav/tabNavStore'
 import JuegoScreen from '../../src/components/game/JuegoScreen'
+import { Sidebar } from '../../src/components/ui/Sidebar'
 
 import HistoryScreen      from './history'
 import IndexScreen        from './index'
@@ -28,7 +29,7 @@ const TABS = [
 export default function TabsLayout() {
   const { colores } = useThemeStore()
   const { bottom }  = useSafeAreaInsets()
-  const { requestedTabIndex, clearRequestedTab } = useTabNavStore()
+  const { requestedTabIndex, clearRequestedTab, requestedJuego, clearRequestedJuego } = useTabNavStore()
 
   // ─── Horizontal pager state ──────────────────────────────────────────────────
   const [activeIndex, setActiveIndex] = useState(INITIAL_INDEX)
@@ -74,6 +75,20 @@ export default function TabsLayout() {
     const id = offsetY.addListener(({ value }) => { currentY.current = value })
     return () => offsetY.removeListener(id)
   }, [])
+
+  useEffect(() => {
+    if (requestedJuego) {
+      verticalIndexRef.current = 1
+      setJuegoVisible(true)
+      Animated.spring(offsetY, {
+        toValue:         -SCREEN_HEIGHT,
+        useNativeDriver: true,
+        tension:         120,
+        friction:        14,
+      }).start()
+      clearRequestedJuego()
+    }
+  }, [requestedJuego, clearRequestedJuego])
 
   // índice del tab Supermercado — swipe horizontal deshabilitado en él
   const SUPERMERCADO_INDEX = SCREENS.length - 1
@@ -273,6 +288,8 @@ export default function TabsLayout() {
           />
         </View>
       </Animated.View>
+
+      <Sidebar />
     </View>
   )
 }

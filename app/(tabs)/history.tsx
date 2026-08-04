@@ -16,6 +16,7 @@ import {
   LISTA_CATEGORIAS, COLORES_ESTADO, FUENTE, ESPACIADO, RADIO,
 } from '../../src/lib/constants'
 import { useThemeStore, type Colores } from '../../src/features/theme/themeStore'
+import { useSidebarStore } from '../../src/features/ui/sidebarStore'
 import type { Documento } from '../../src/types'
 
 interface ResumenMes {
@@ -84,7 +85,8 @@ function FilaMes({
 }
 
 export default function PantallaHistorial() {
-  const { colores, modo, toggleModo } = useThemeStore()
+  const { colores } = useThemeStore()
+  const { abrir } = useSidebarStore()
   const estilos              = useMemo(() => crearEstilos(colores), [colores])
   const usuario              = useAuthStore((s) => s.usuario)
   const { setPeriodoActual, ultimaActualizacion } = useDocumentStore()
@@ -135,8 +137,8 @@ export default function PantallaHistorial() {
     <SafeAreaView style={estilos.contenedor}>
       <View style={estilos.encabezado}>
         <Text style={estilos.titulo}>Historial 💌</Text>
-        <TouchableOpacity onPress={toggleModo} style={estilos.botonTema} activeOpacity={0.7}>
-          <Text style={estilos.iconoTema}>{modo === 'dark' ? '☀️' : '🌙'}</Text>
+        <TouchableOpacity onPress={abrir} style={estilos.botonTema} activeOpacity={0.7}>
+          <Text style={[estilos.iconoTema, { color: colores.textoPrimario }]}>☰</Text>
         </TouchableOpacity>
       </View>
 

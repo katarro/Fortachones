@@ -11,12 +11,14 @@ import { ModalAgregarItem } from '../../src/components/supermercado/ModalAgregar
 import { ModalEditarItem } from '../../src/components/supermercado/ModalEditarItem'
 import { useSupermercado } from '../../src/features/supermercado/useSupermercado'
 import { useThemeStore, type Colores } from '../../src/features/theme/themeStore'
+import { useSidebarStore } from '../../src/features/ui/sidebarStore'
 import { FUENTE, ESPACIADO, RADIO } from '../../src/lib/constants'
 import type { ItemSupermercado, AsignadoA } from '../../src/types'
 import type { FiltroContador } from '../../src/components/supermercado/ContadorSupermercado'
 
 export default function PantallaSupermercado() {
   const { colores } = useThemeStore()
+  const { abrir } = useSidebarStore()
   const {
     items, cargando, error, cargar,
     agregar, actualizar, asignar, toggleComprado, eliminar,
@@ -59,8 +61,13 @@ export default function PantallaSupermercado() {
 
         {/* Encabezado */}
         <View style={s.encabezado}>
-          <Text style={s.titulo}>Supermercado 🛒</Text>
-          <Text style={s.subtitulo}>Desliza para asignar • Toca ✓ para marcar</Text>
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text style={s.titulo}>Supermercado 🛒</Text>
+            <Text style={s.subtitulo}>Desliza para asignar • Toca ✓ para marcar</Text>
+          </View>
+          <TouchableOpacity onPress={abrir} style={s.botonMenu} activeOpacity={0.7}>
+            <Text style={[s.iconoMenu, { color: colores.textoPrimario }]}>☰</Text>
+          </TouchableOpacity>
         </View>
 
         {/* Contador sticky */}
@@ -143,8 +150,19 @@ function crearEstilos(c: Colores) {
       paddingHorizontal: ESPACIADO.lg,
       paddingTop:        ESPACIADO.md,
       paddingBottom:     ESPACIADO.sm,
-      gap:               2,
+      flexDirection:     'row',
+      alignItems:        'flex-start',
     },
+    botonMenu: {
+      width:           40,
+      height:          40,
+      borderRadius:    20,
+      backgroundColor: c.superficie,
+      alignItems:      'center',
+      justifyContent:  'center',
+      marginLeft:      ESPACIADO.sm,
+    },
+    iconoMenu: { fontSize: 20 },
     titulo:    { fontSize: FUENTE.xl, fontWeight: '700', fontStyle: 'italic', color: c.textoPrimario },
     subtitulo: { fontSize: FUENTE.xs, color: c.textoSecundario },
 
