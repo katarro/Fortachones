@@ -67,6 +67,14 @@ export default function RootLayout() {
             headerTintColor: colores.textoPrimario,
           }}
         />
+        <Stack.Screen
+          name="sky-jump"
+          options={{
+            headerShown:  false,
+            animation:    'slide_from_bottom',
+            contentStyle: { backgroundColor: '#03000F' },
+          }}
+        />
       </Stack>
     </>
   )

@@ -3,6 +3,7 @@ import {
   View, Text, TouchableOpacity, Animated,
   StyleSheet, Pressable,
 } from 'react-native'
+import { router } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useThemeStore } from '../../features/theme/themeStore'
 import { useSidebarStore } from '../../features/ui/sidebarStore'
@@ -10,12 +11,20 @@ import { useTabNavStore } from '../../features/nav/tabNavStore'
 
 const SIDEBAR_WIDTH = 260
 
-const RUTAS: { emoji: string; label: string; tab: number | null }[] = [
+interface Ruta {
+  emoji: string
+  label: string
+  tab:   number | null
+  route?: string          // si se define, navega con router.push en vez de tab
+}
+
+const RUTAS: Ruta[] = [
   { emoji: '💌', label: 'Historial',       tab: 0 },
   { emoji: '🏡', label: 'Inicio',           tab: 1 },
   { emoji: '🛒', label: 'Lista de compras', tab: 2 },
   { emoji: '🥦', label: 'Supermercado',     tab: 3 },
   { emoji: '💖', label: 'Juego',            tab: null },
+  { emoji: '🎮', label: 'Sky Jump',         tab: null, route: '/sky-jump' },
 ]
 
 export function Sidebar() {
@@ -65,12 +74,17 @@ export function Sidebar() {
     })
   }
 
-  function handleRuta(tab: number | null) {
+  function handleRuta(ruta: Ruta) {
     fechar()
-    if (tab === null) {
+    if (ruta.route) {
+      // Espera que termine la animación de cierre antes de navegar
+      setTimeout(() => router.push(ruta.route as '/sky-jump'), 240)
+      return
+    }
+    if (ruta.tab === null) {
       requestJuego()
     } else {
-      requestTab(tab)
+      requestTab(ruta.tab)
     }
   }
 
@@ -107,7 +121,7 @@ export function Sidebar() {
           <TouchableOpacity
             key={i}
             style={[estilos.item, { borderBottomColor: colores.borde }]}
-            onPress={() => handleRuta(ruta.tab)}
+            onPress={() => handleRuta(ruta)}
             activeOpacity={0.7}
           >
             <Text style={estilos.emoji}>{ruta.emoji}</Text>
