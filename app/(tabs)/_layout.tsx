@@ -8,19 +8,21 @@ import { useThemeStore } from '../../src/features/theme/themeStore'
 import { useTabNavStore } from '../../src/features/nav/tabNavStore'
 import JuegoScreen from '../../src/components/game/JuegoScreen'
 
-import HistoryScreen from './history'
-import IndexScreen   from './index'
-import ComprasScreen from './compras-futuras'
+import HistoryScreen      from './history'
+import IndexScreen        from './index'
+import ComprasScreen      from './compras-futuras'
+import SupermercadoScreen from './supermercado'
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window')
 
-const SCREENS = [HistoryScreen, IndexScreen, ComprasScreen]
+const SCREENS = [HistoryScreen, IndexScreen, ComprasScreen, SupermercadoScreen]
 const INITIAL_INDEX = 1
 
 const TABS = [
   { label: 'Historial', emoji: '💌' },
   { label: 'Inicio',    emoji: '🏡' },
   { label: 'Compras',   emoji: '🛒' },
+  { label: 'Super',     emoji: '🥦' },
 ] as const
 
 export default function TabsLayout() {
@@ -73,11 +75,16 @@ export default function TabsLayout() {
     return () => offsetY.removeListener(id)
   }, [])
 
+  // índice del tab Supermercado — swipe horizontal deshabilitado en él
+  const SUPERMERCADO_INDEX = SCREENS.length - 1
+
   // ─── Horizontal pan responder ────────────────────────────────────────────────
   const horizontalPan = useRef(
     PanResponder.create({
-      onMoveShouldSetPanResponder: (_, { dx, dy }) =>
-        Math.abs(dx) > Math.abs(dy) * 2 && Math.abs(dx) > 10,
+      onMoveShouldSetPanResponder: (_, { dx, dy }) => {
+        if (activeIndexRef.current === SUPERMERCADO_INDEX) return false
+        return Math.abs(dx) > Math.abs(dy) * 2 && Math.abs(dx) > 10
+      },
 
       onPanResponderGrant: () => {
         offsetX.stopAnimation()

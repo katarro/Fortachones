@@ -88,6 +88,23 @@ export interface CompraFutura {
   perfiles: { nombre_completo: string } | null
 }
 
+// ─── Supermercado ─────────────────────────────────────────────────────────────
+
+export type AsignadoA = 'princesa' | 'pipe'
+
+export interface ItemSupermercado {
+  id: string
+  nombre: string
+  cantidad: number
+  unidad: string | null
+  asignado_a: AsignadoA | null
+  comprado: boolean
+  comprado_por: string | null
+  creado_en: string
+  actualizado_en: string
+  creado_por: string | null
+}
+
 // ─── API responses ────────────────────────────────────────────────────────────
 
 export interface RespuestaApi<T> {
