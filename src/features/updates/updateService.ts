@@ -1,4 +1,3 @@
-import * as FileSystem from 'expo-file-system'
 import * as IntentLauncher from 'expo-intent-launcher'
 import { Platform } from 'react-native'
 import Constants from 'expo-constants'
@@ -65,6 +64,9 @@ export async function descargarEInstalar(
   }
 
   try {
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const FileSystem = require('expo-file-system') as typeof import('expo-file-system')
+
     const rutaLocal = (FileSystem.cacheDirectory ?? '') + 'fortachones-update.apk'
 
     await FileSystem.deleteAsync(rutaLocal, { idempotent: true })
