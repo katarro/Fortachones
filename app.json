@@ -1,54 +1,52 @@
-﻿{
-    "expo":  {
-                 "name":  "Fortachones",
-                 "slug":  "fortachones",
-                 "version":  "1.0.2",
-                 "scheme":  "fortachones",
-                 "orientation":  "portrait",
-                 "icon":  "./corazon.jpg",
-                 "userInterfaceStyle":  "dark",
-                 "splash":  {
-                                "image":  "./assets/splash-icon.png",
-                                "resizeMode":  "contain",
-                                "backgroundColor":  "#0F172A"
-                            },
-                 "ios":  {
-                             "supportsTablet":  false
-                         },
-                 "android":  {
-                                 "adaptiveIcon":  {
-                                                      "foregroundImage":  "./corazon.jpg",
-                                                      "backgroundColor":  "#0F172A"
-                                                  },
-                                 "package":  "com.anonymous.fortachones",
-                                 "permissions":  [
-                                                     "android.permission.REQUEST_INSTALL_PACKAGES"
-                                                 ]
-                             },
-                 "web":  {
-                             "bundler":  "metro"
-                         },
-                 "plugins":  [
-                                 "expo-router",
-                                 [
-                                     "expo-notifications",
-                                     {
-                                         "icon":  "./corazon.jpg",
-                                         "color":  "#6366F1"
-                                     }
-                                 ]
-                             ],
-                 "newArchEnabled":  true,
-                 "experiments":  {
-                                     "typedRoutes":  true
-                                 },
-                 "extra":  {
-                               "router":  {
-
-                                          },
-                               "eas":  {
-                                           "projectId":  "e73f2d6e-11f5-434b-98b4-7ceb4da46328"
-                                       }
-                           }
-             }
+{
+  "expo": {
+    "name": "Fortachones",
+    "slug": "fortachones",
+    "version": "1.0.2",
+    "scheme": "fortachones",
+    "orientation": "portrait",
+    "icon": "./corazon.jpg",
+    "userInterfaceStyle": "dark",
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#0F172A"
+    },
+    "ios": {
+      "supportsTablet": false
+    },
+    "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./corazon.jpg",
+        "backgroundColor": "#0F172A"
+      },
+      "package": "com.anonymous.fortachones",
+      "permissions": [
+        "android.permission.REQUEST_INSTALL_PACKAGES"
+      ]
+    },
+    "web": {
+      "bundler": "metro"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-notifications",
+        {
+          "icon": "./corazon.jpg",
+          "color": "#6366F1"
+        }
+      ]
+    ],
+    "newArchEnabled": true,
+    "experiments": {
+      "typedRoutes": true
+    },
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "e73f2d6e-11f5-434b-98b4-7ceb4da46328"
+      }
+    }
+  }
 }
