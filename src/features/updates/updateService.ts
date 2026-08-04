@@ -8,7 +8,7 @@ import Constants from 'expo-constants'
 // Formato del archivo:
 //   { "version": "1.0.1", "downloadUrl": "https://...ruta.apk", "notas": "..." }
 const VERSION_URL =
-  'https://raw.githubusercontent.com/TU_USUARIO/TU_REPO/main/version.json'
+  'https://raw.githubusercontent.com/katarro/Fortachones/master/version.json'
 // ─────────────────────────────────────────────────────────────────────────────
 
 export interface InfoVersion {
