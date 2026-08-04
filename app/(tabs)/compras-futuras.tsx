@@ -17,6 +17,7 @@ import {
   eliminarCompraFutura,
   marcarComoComprado,
 } from '../../src/features/compras/comprasService'
+import { notificarNuevaCompra } from '../../src/features/notifications/notificationService'
 import { FUENTE, ESPACIADO, RADIO } from '../../src/lib/constants'
 import type { CompraFutura } from '../../src/types'
 
@@ -243,6 +244,7 @@ export default function PantallaComprasFuturas() {
     setCompras((prev) => [datos, ...prev])
     setModal(false)
     resetForm()
+    notificarNuevaCompra(nombre)
   }
 
   async function handleEliminar(id: string) {

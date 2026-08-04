@@ -1,5 +1,24 @@
+import { Platform } from 'react-native'
+import * as SecureStore from 'expo-secure-store'
 import { insforge } from '../../lib/insforge'
 import type { RespuestaApi, UsuarioAuth, Perfil } from '../../types'
+
+const REFRESH_TOKEN_KEY = 'insforge_refresh_token'
+
+const tokenStorage = {
+  async get(key: string): Promise<string | null> {
+    if (Platform.OS === 'web') return localStorage.getItem(key)
+    return SecureStore.getItemAsync(key)
+  },
+  async set(key: string, value: string): Promise<void> {
+    if (Platform.OS === 'web') { localStorage.setItem(key, value); return }
+    await SecureStore.setItemAsync(key, value)
+  },
+  async remove(key: string): Promise<void> {
+    if (Platform.OS === 'web') { localStorage.removeItem(key); return }
+    await SecureStore.deleteItemAsync(key)
+  },
+}
 
 // ─── Registro ─────────────────────────────────────────────────────────────────
 
@@ -52,6 +71,10 @@ export async function iniciarSesion(params: {
     return { datos: null, error: error?.message ?? 'Credenciales incorrectas' }
   }
 
+  if (data.refreshToken) {
+    await tokenStorage.set(REFRESH_TOKEN_KEY, data.refreshToken)
+  }
+
   const { data: perfil } = await insforge.database
     .from('perfiles')
     .select('*')
@@ -72,28 +95,42 @@ export async function iniciarSesion(params: {
 
 export async function cerrarSesion(): Promise<void> {
   await insforge.auth.signOut()
+  await tokenStorage.remove(REFRESH_TOKEN_KEY)
 }
 
 // ─── Sesión activa ────────────────────────────────────────────────────────────
 
 export async function obtenerUsuarioActual(): Promise<UsuarioAuth | null> {
-  const { data } = await insforge.auth.getCurrentUser()
+  const refreshToken = await tokenStorage.get(REFRESH_TOKEN_KEY)
 
-  if (!data?.user) return null
+  if (refreshToken) {
+    const { data, error } = await insforge.auth.refreshSession({ refreshToken })
 
-  const { data: perfil, error: errorPerfil } = await insforge.database
-    .from('perfiles')
-    .select('*')
-    .eq('id', data.user.id)
-    .single<Perfil>()
+    if (data && !error) {
+      if (data.refreshToken) {
+        await tokenStorage.set(REFRESH_TOKEN_KEY, data.refreshToken)
+      }
 
-  if (errorPerfil) console.warn('[auth] error al leer perfiles:', errorPerfil)
+      const { data: perfil, error: errorPerfil } = await insforge.database
+        .from('perfiles')
+        .select('*')
+        .eq('id', data.user.id)
+        .single<Perfil>()
 
-  return {
-    id: data.user.id,
-    email: data.user.email ?? '',
-    perfil: perfil ?? null,
+      if (errorPerfil) console.warn('[auth] error al leer perfiles:', errorPerfil)
+
+      return {
+        id: data.user.id,
+        email: data.user.email ?? '',
+        perfil: perfil ?? null,
+      }
+    }
+
+    // Token inválido o expirado — limpiar y pedir login
+    await tokenStorage.remove(REFRESH_TOKEN_KEY)
   }
+
+  return null
 }
 
 // ─── Observar cambios de sesión ───────────────────────────────────────────────

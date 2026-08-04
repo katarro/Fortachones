@@ -129,3 +129,25 @@ export async function cancelarTodosLosRecordatorios(): Promise<void> {
     await Notifications.cancelAllScheduledNotificationsAsync()
   } catch {}
 }
+
+export async function notificarNuevaCompra(nombreItem: string): Promise<void> {
+  try {
+    if (Platform.OS === 'android') {
+      await Notifications.setNotificationChannelAsync('compras', {
+        name: 'Lista de compras',
+        importance: Notifications.AndroidImportance.DEFAULT,
+        vibrationPattern: [0, 200],
+      })
+    }
+
+    await Notifications.scheduleNotificationAsync({
+      content: {
+        title: '❤️ Nueva cosita para el hogar',
+        body: `"${nombreItem}" fue agregado a nuestra lista de compras 🏠✨`,
+        sound: true,
+        ...(Platform.OS === 'android' && { channelId: 'compras' }),
+      },
+      trigger: null,
+    })
+  } catch {}
+}

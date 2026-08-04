@@ -250,6 +250,31 @@ export async function eliminarDocumento(params: {
   return { datos: null, error: null }
 }
 
+// ─── Quitar documento (resetea a pendiente) ───────────────────────────────────
+
+export async function quitarDocumento(documentoId: string): Promise<RespuestaApi<null>> {
+  const { data, error: errorGet } = await insforge.database
+    .from('documentos')
+    .select('url_archivo')
+    .eq('id', documentoId)
+    .single<{ url_archivo: string | null }>()
+
+  if (errorGet) return { datos: null, error: errorGet.message }
+
+  if (data?.url_archivo) {
+    await insforge.storage.from(BUCKET_DOCUMENTOS).remove([data.url_archivo])
+  }
+
+  const { error: errorBD } = await insforge.database
+    .from('documentos')
+    .delete()
+    .eq('id', documentoId)
+
+  if (errorBD) return { datos: null, error: errorBD.message }
+
+  return { datos: null, error: null }
+}
+
 // ─── Historial por año ────────────────────────────────────────────────────────
 
 export async function obtenerResumenAnual(params: {

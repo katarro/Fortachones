@@ -13,6 +13,7 @@ import {
   obtenerDocumentosMes,
   subirDocumento,
   actualizarMonto,
+  quitarDocumento,
 } from '../../features/documents/documentService'
 import { cancelarSiCompleto } from '../../features/notifications/notificationService'
 import { CATEGORIAS, COLORES_ESTADO, FUENTE, ESPACIADO, RADIO } from '../../lib/constants'
@@ -39,6 +40,7 @@ export function DocumentoDetalleSheet({
   const [editandoMonto, setEditando]  = useState(false)
   const [montoEdit, setMontoEdit]     = useState('')
   const [imagenAmpliada, setImagenAmpliada] = useState(false)
+  const [quitando, setQuitando] = useState(false)
 
   const hogarId   = usuario?.perfil?.hogar_id
   const usuarioId = usuario?.id
@@ -99,6 +101,30 @@ export function DocumentoDetalleSheet({
     } finally {
       setSubiendo(false)
     }
+  }
+
+  async function handleQuitar() {
+    if (!documento) return
+    Alert.alert(
+      'Quitar documento',
+      '¿Seguro que quieres quitar el archivo, el monto y marcarlo como pendiente?',
+      [
+        { text: 'Cancelar', style: 'cancel' },
+        {
+          text: 'Quitar',
+          style: 'destructive',
+          onPress: async () => {
+            setQuitando(true)
+            const { error } = await quitarDocumento(documento.id)
+            setQuitando(false)
+            if (error) { Alert.alert('Error', error); return }
+            setDocumento(null)
+            setPrev(null)
+            await refrescarStore()
+          },
+        },
+      ]
+    )
   }
 
   async function guardarMonto() {
@@ -220,6 +246,20 @@ export function DocumentoDetalleSheet({
               </TouchableOpacity>
             </View>
           )}
+
+          {!esPendiente && (
+            <TouchableOpacity
+              style={[estilos.botonQuitar, { borderColor: colores.error }]}
+              onPress={handleQuitar}
+              disabled={quitando}
+              activeOpacity={0.8}
+            >
+              {quitando
+                ? <ActivityIndicator color={colores.error} size="small" />
+                : <Text style={[estilos.textoQuitar, { color: colores.error }]}>🗑️  Quitar documento</Text>
+              }
+            </TouchableOpacity>
+          )}
         </View>
       </View>
 
@@ -290,5 +330,7 @@ function crearEstilos(c: Colores) {
     imagenAmpliada:     { width: Dimensions.get('window').width, height: Dimensions.get('window').height },
     modalCerrar:        { position: 'absolute', top: 48, right: 20, zIndex: 10, backgroundColor: 'rgba(0,0,0,0.55)', borderRadius: RADIO.full, width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
     modalCerrarTexto:   { color: '#fff', fontSize: FUENTE.md, fontWeight: '700' },
+    botonQuitar:        { borderRadius: RADIO.md, borderWidth: 1, padding: ESPACIADO.md, alignItems: 'center', justifyContent: 'center' },
+    textoQuitar:        { fontSize: FUENTE.sm, fontWeight: '600' },
   })
 }
