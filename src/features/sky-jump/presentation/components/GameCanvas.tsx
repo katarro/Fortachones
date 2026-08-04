@@ -66,12 +66,10 @@ export function GameCanvas() {
   const { save, saving, error: saveError } = useSaveResult()
   const { highScore, loading: highLoading, refresh: refreshHighScore } = useHighScore(usuario?.id)
 
-  // Save result when game over fires
+  // Save result when game over fires, then refresh high score once the insert is done
   useEffect(() => {
-    if (finalResult && usuario?.id) {
-      save(usuario.id, finalResult)
-      refreshHighScore()
-    }
+    if (!finalResult || !usuario?.id) return
+    save(usuario.id, finalResult).then(() => refreshHighScore())
   }, [finalResult])
 
   // Called by Heart after its collect animation finishes — removes it from state

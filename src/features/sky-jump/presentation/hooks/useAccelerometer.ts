@@ -19,10 +19,8 @@ export function useAccelerometer(active: boolean): React.MutableRefObject<number
     Accelerometer.setUpdateInterval(16)  // ~60 fps
 
     const sub = Accelerometer.addListener(({ x }) => {
-      // On portrait Android/iOS: tilt right → positive x
-      // We want: tilt right → move right → positive vx
-      // So we negate (device x is opposite to expected direction on most devices)
-      tiltRef.current = Math.max(-1, Math.min(1, -x))
+      // Amplify before clamping: x≈0.4 at a comfortable tilt → maps to full speed
+      tiltRef.current = Math.max(-1, Math.min(1, -x * 2.5))
     })
 
     return () => {

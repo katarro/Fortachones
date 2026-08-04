@@ -8,14 +8,27 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useThemeStore } from '../../features/theme/themeStore'
 import { useSidebarStore } from '../../features/ui/sidebarStore'
 import { useTabNavStore } from '../../features/nav/tabNavStore'
+import {
+  verificarActualizacion,
+  descargarEInstalar,
+  type InfoVersion,
+} from '../../features/updates/updateService'
 
 const SIDEBAR_WIDTH = 260
+
+type EstadoUpdate =
+  | 'idle'
+  | 'verificando'
+  | 'alDia'
+  | 'disponible'
+  | 'descargando'
+  | 'error'
 
 interface Ruta {
   emoji: string
   label: string
   tab:   number | null
-  route?: string          // si se define, navega con router.push en vez de tab
+  route?: string
 }
 
 const RUTAS: Ruta[] = [
@@ -31,13 +44,18 @@ export function Sidebar() {
   const { colores } = useThemeStore()
   const { visible, cerrar } = useSidebarStore()
   const { requestTab, requestJuego } = useTabNavStore()
-  const { top } = useSafeAreaInsets()
+  const { bottom } = useSafeAreaInsets()
+  const { top }    = useSafeAreaInsets()
 
-  const [mostrado, setMostrado] = useState(false)
-  const translateX     = useRef(new Animated.Value(-SIDEBAR_WIDTH)).current
-  const fondoOpacidad  = useRef(new Animated.Value(0)).current
+  const [mostrado, setMostrado]     = useState(false)
+  const [estadoUpdate, setEstadoUpdate] = useState<EstadoUpdate>('idle')
+  const [progreso, setProgreso]     = useState(0)
+  const [infoUpdate, setInfoUpdate] = useState<InfoVersion | null>(null)
+  const [mensajeError, setMensajeError] = useState('')
 
-  // Montar componente cuando el store abre el sidebar
+  const translateX    = useRef(new Animated.Value(-SIDEBAR_WIDTH)).current
+  const fondoOpacidad = useRef(new Animated.Value(0)).current
+
   useEffect(() => {
     if (visible) {
       translateX.setValue(-SIDEBAR_WIDTH)
@@ -46,7 +64,6 @@ export function Sidebar() {
     }
   }, [visible])
 
-  // Animar entrada cuando el componente se monta
   useEffect(() => {
     if (mostrado && visible) {
       Animated.parallel([
@@ -77,7 +94,6 @@ export function Sidebar() {
   function handleRuta(ruta: Ruta) {
     fechar()
     if (ruta.route) {
-      // Espera que termine la animación de cierre antes de navegar
       setTimeout(() => router.push(ruta.route as '/sky-jump'), 240)
       return
     }
@@ -85,6 +101,117 @@ export function Sidebar() {
       requestJuego()
     } else {
       requestTab(ruta.tab)
+    }
+  }
+
+  async function handleActualizar() {
+    if (estadoUpdate === 'verificando' || estadoUpdate === 'descargando') return
+
+    if (estadoUpdate === 'disponible' && infoUpdate) {
+      setEstadoUpdate('descargando')
+      setProgreso(0)
+      const { error } = await descargarEInstalar(infoUpdate.downloadUrl, setProgreso)
+      if (error) {
+        setMensajeError(error)
+        setEstadoUpdate('error')
+      }
+      return
+    }
+
+    setEstadoUpdate('verificando')
+    const resultado = await verificarActualizacion()
+
+    if (resultado.error) {
+      setMensajeError(resultado.error)
+      setEstadoUpdate('error')
+      return
+    }
+
+    if (resultado.hayActualizacion && resultado.info) {
+      setInfoUpdate(resultado.info)
+      setEstadoUpdate('disponible')
+    } else {
+      setEstadoUpdate('alDia')
+      setTimeout(() => setEstadoUpdate('idle'), 3000)
+    }
+  }
+
+  function renderBotonUpdate() {
+    switch (estadoUpdate) {
+      case 'verificando':
+        return (
+          <View style={estilos.updateFila}>
+            <Text style={estilos.updateIcono}>⏳</Text>
+            <Text style={[estilos.updateTexto, { color: colores.textoSecundario }]}>
+              Verificando...
+            </Text>
+          </View>
+        )
+
+      case 'alDia':
+        return (
+          <View style={estilos.updateFila}>
+            <Text style={estilos.updateIcono}>✅</Text>
+            <Text style={[estilos.updateTexto, { color: '#4ADE80' }]}>
+              ¡Ya tienes la última versión!
+            </Text>
+          </View>
+        )
+
+      case 'disponible':
+        return (
+          <TouchableOpacity style={estilos.updateFila} onPress={handleActualizar} activeOpacity={0.7}>
+            <Text style={estilos.updateIcono}>🆕</Text>
+            <View style={{ flex: 1 }}>
+              <Text style={[estilos.updateTexto, { color: '#60A5FA' }]}>
+                ¡Actualización disponible!
+              </Text>
+              <Text style={[estilos.updateSubtexto, { color: colores.textoSecundario }]}>
+                v{infoUpdate?.version} — Toca para instalar
+              </Text>
+            </View>
+          </TouchableOpacity>
+        )
+
+      case 'descargando':
+        return (
+          <View style={estilos.updateFila}>
+            <Text style={estilos.updateIcono}>⬇️</Text>
+            <View style={{ flex: 1 }}>
+              <Text style={[estilos.updateTexto, { color: '#60A5FA' }]}>
+                Descargando... {Math.round(progreso * 100)}%
+              </Text>
+              <View style={[estilos.barraFondo, { backgroundColor: colores.borde }]}>
+                <View style={[estilos.barraRelleno, { width: `${Math.round(progreso * 100)}%` }]} />
+              </View>
+            </View>
+          </View>
+        )
+
+      case 'error':
+        return (
+          <TouchableOpacity style={estilos.updateFila} onPress={() => setEstadoUpdate('idle')} activeOpacity={0.7}>
+            <Text style={estilos.updateIcono}>⚠️</Text>
+            <View style={{ flex: 1 }}>
+              <Text style={[estilos.updateTexto, { color: '#F87171' }]}>
+                Error al verificar
+              </Text>
+              <Text style={[estilos.updateSubtexto, { color: colores.textoSecundario }]} numberOfLines={2}>
+                {mensajeError}
+              </Text>
+            </View>
+          </TouchableOpacity>
+        )
+
+      default:
+        return (
+          <TouchableOpacity style={estilos.updateFila} onPress={handleActualizar} activeOpacity={0.7}>
+            <Text style={estilos.updateIcono}>⬆️</Text>
+            <Text style={[estilos.updateTexto, { color: colores.textoPrimario }]}>
+              Actualizar
+            </Text>
+          </TouchableOpacity>
+        )
     }
   }
 
@@ -106,6 +233,7 @@ export function Sidebar() {
           },
         ]}
       >
+        {/* Cabecera */}
         <View style={estilos.cabecera}>
           <Text style={[estilos.appTitulo, { color: colores.textoPrimario }]}>
             Fortachones 💕
@@ -117,20 +245,37 @@ export function Sidebar() {
 
         <View style={[estilos.separador, { backgroundColor: colores.borde }]} />
 
-        {RUTAS.map((ruta, i) => (
-          <TouchableOpacity
-            key={i}
-            style={[estilos.item, { borderBottomColor: colores.borde }]}
-            onPress={() => handleRuta(ruta)}
-            activeOpacity={0.7}
-          >
-            <Text style={estilos.emoji}>{ruta.emoji}</Text>
-            <Text style={[estilos.etiqueta, { color: colores.textoPrimario }]}>
-              {ruta.label}
-            </Text>
-            <Text style={[estilos.chevron, { color: colores.textoSecundario }]}>›</Text>
-          </TouchableOpacity>
-        ))}
+        {/* Rutas */}
+        <View style={{ flex: 1 }}>
+          {RUTAS.map((ruta, i) => (
+            <TouchableOpacity
+              key={i}
+              style={[estilos.item, { borderBottomColor: colores.borde }]}
+              onPress={() => handleRuta(ruta)}
+              activeOpacity={0.7}
+            >
+              <Text style={estilos.emoji}>{ruta.emoji}</Text>
+              <Text style={[estilos.etiqueta, { color: colores.textoPrimario }]}>
+                {ruta.label}
+              </Text>
+              <Text style={[estilos.chevron, { color: colores.textoSecundario }]}>›</Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+
+        {/* Footer — botón Actualizar */}
+        <View
+          style={[
+            estilos.footer,
+            {
+              borderTopColor:   colores.borde,
+              paddingBottom:    bottom + 16,
+              backgroundColor:  colores.superficie,
+            },
+          ]}
+        >
+          {renderBotonUpdate()}
+        </View>
       </Animated.View>
     </View>
   )
@@ -181,4 +326,31 @@ const estilos = StyleSheet.create({
   emoji:    { fontSize: 22 },
   etiqueta: { flex: 1, fontSize: 16, fontWeight: '500' },
   chevron:  { fontSize: 20 },
+
+  // Footer
+  footer: {
+    borderTopWidth:    1,
+    paddingTop:        12,
+    paddingHorizontal: 20,
+  },
+  updateFila: {
+    flexDirection: 'row',
+    alignItems:    'center',
+    gap:           12,
+    paddingVertical: 8,
+  },
+  updateIcono:  { fontSize: 20 },
+  updateTexto:  { fontSize: 14, fontWeight: '600' },
+  updateSubtexto: { fontSize: 11, marginTop: 2 },
+  barraFondo: {
+    height:       4,
+    borderRadius: 2,
+    marginTop:    6,
+    overflow:     'hidden',
+  },
+  barraRelleno: {
+    height:          4,
+    borderRadius:    2,
+    backgroundColor: '#60A5FA',
+  },
 })

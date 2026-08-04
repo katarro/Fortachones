@@ -5,7 +5,7 @@
     "version": "1.0.0",
     "scheme": "fortachones",
     "orientation": "portrait",
-    "icon": "./assets/icon.png",
+    "icon": "./corazon.jpg",
     "userInterfaceStyle": "dark",
     "splash": {
       "image": "./assets/splash-icon.png",
@@ -17,10 +17,11 @@
     },
     "android": {
       "adaptiveIcon": {
-        "foregroundImage": "./assets/android-icon-foreground.png",
+        "foregroundImage": "./corazon.jpg",
         "backgroundColor": "#0F172A"
       },
-      "package": "com.anonymous.fortachones"
+      "package": "com.anonymous.fortachones",
+      "permissions": ["android.permission.REQUEST_INSTALL_PACKAGES"]
     },
     "web": {
       "bundler": "metro"
@@ -30,7 +31,7 @@
       [
         "expo-notifications",
         {
-          "icon": "./assets/icon.png",
+          "icon": "./corazon.jpg",
           "color": "#6366F1"
         }
       ]
