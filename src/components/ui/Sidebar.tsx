@@ -153,7 +153,7 @@ export function Sidebar() {
           <View style={estilos.updateFila}>
             <Text style={estilos.updateIcono}>✅</Text>
             <Text style={[estilos.updateTexto, { color: '#4ADE80' }]}>
-              ¡Ya tienes la última versión!
+              ¡Ya estás Actualizado!
             </Text>
           </View>
         )
