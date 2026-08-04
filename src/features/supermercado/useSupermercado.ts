@@ -9,6 +9,7 @@ import {
   toggleCompradoItem,
   eliminarItem,
 } from './supermercadoService'
+import { useSupermercadoRealtime } from './useSupermercadoRealtime'
 
 export function useSupermercado() {
   const usuario = useAuthStore((s) => s.usuario)
@@ -26,6 +27,8 @@ export function useSupermercado() {
   }, [])
 
   useEffect(() => { cargar() }, [cargar])
+
+  useSupermercadoRealtime(cargar)
 
   const agregar = useCallback(async (params: {
     nombre: string

@@ -1,5 +1,8 @@
 import { useEffect, useRef } from 'react'
-import { insforge } from '../../lib/insforge'
+import { io, type Socket } from 'socket.io-client'
+
+const INSFORGE_URL      = process.env.EXPO_PUBLIC_INSFORGE_URL ?? ''
+const INSFORGE_ANON_KEY = process.env.EXPO_PUBLIC_INSFORGE_ANON_KEY ?? ''
 
 export function useComprasRealtime(
   hogarId: string | null | undefined,
@@ -14,29 +17,29 @@ export function useComprasRealtime(
 
     const handler = () => onRefreshRef.current()
 
-    async function setup() {
-      try {
-        await insforge.realtime.connect()
-        const response = await insforge.realtime.subscribe(channel!)
-        if (!response.ok) {
-          console.error('[ComprasRealtime] subscribe fallido:', response.error)
-          return
-        }
-        insforge.realtime.on('compra_added',   handler)
-        insforge.realtime.on('compra_updated', handler)
-        insforge.realtime.on('compra_deleted', handler)
-      } catch (e) {
-        console.error('[ComprasRealtime] setup error:', e)
-      }
-    }
+    const socket: Socket = io(INSFORGE_URL, {
+      auth: { token: INSFORGE_ANON_KEY },
+      transports: ['websocket'],
+    })
 
-    setup()
+    socket.on('connect', () => {
+      socket.emit('realtime:subscribe', { channel }, (res: any) => {
+        if (res?.ok) {
+          socket.on('compra_added',   handler)
+          socket.on('compra_updated', handler)
+          socket.on('compra_deleted', handler)
+        } else {
+          console.error('[ComprasRealtime] subscribe fallido:', JSON.stringify(res?.error))
+        }
+      })
+    })
+
+    socket.on('connect_error', (err) => {
+      console.error('[ComprasRealtime] connect_error:', err.message)
+    })
 
     return () => {
-      insforge.realtime.off('compra_added',   handler)
-      insforge.realtime.off('compra_updated', handler)
-      insforge.realtime.off('compra_deleted', handler)
-      insforge.realtime.unsubscribe(channel!).catch(() => {})
+      socket.disconnect()
     }
   }, [channel])
 }

@@ -1,7 +1,7 @@
 import { useState, useMemo, useCallback } from 'react'
 import {
   View, Text, FlatList, TouchableOpacity,
-  StyleSheet, ActivityIndicator, Alert,
+  StyleSheet, ActivityIndicator, Alert, Platform,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { AnimatedTabScreen } from '../../src/components/ui/AnimatedTabScreen'
@@ -39,9 +39,14 @@ export default function PantallaSupermercado() {
 
   const handleEliminar = useCallback((id: string) => {
     const item = items.find((i) => i.id === id)
+    const nombre = item?.nombre ?? 'este ítem'
+    if (Platform.OS === 'web') {
+      if (window.confirm(`¿Eliminar "${nombre}"?`)) eliminar(id)
+      return
+    }
     Alert.alert(
       'Eliminar ítem',
-      `¿Eliminar "${item?.nombre ?? 'este ítem'}"?`,
+      `¿Eliminar "${nombre}"?`,
       [
         { text: 'Cancelar', style: 'cancel' },
         { text: 'Eliminar', style: 'destructive', onPress: () => eliminar(id) },

@@ -81,8 +81,8 @@ function ItemCompra({
         {item.perfiles?.nombre_completo ? (
           <View style={estilos.chipCreador}>
             <Text style={estilos.chipCorazon}>🩷</Text>
-            <Text style={estilos.chipNombre} numberOfLines={1}>
-              {item.perfiles.nombre_completo.split(' ')[0]}
+            <Text style={estilos.chipNombre}>
+              {item.perfiles.nombre_completo}
             </Text>
           </View>
         ) : null}
@@ -379,7 +379,7 @@ export default function PantallaComprasFuturas() {
           </TouchableOpacity>
         </View>
 
-        {cargando ? (
+        {cargando && compras.length === 0 ? (
           <View style={estilos.skeletonLista}>
             {Array.from({ length: 5 }).map((_, i) => (
               <View key={i} style={estilos.skeletonItem}>
@@ -738,7 +738,7 @@ function crearEstilosItem(c: Colores) {
     nombreComprado: { textDecorationLine: 'line-through', color: c.textoSecundario },
     descripcion:    { fontSize: FUENTE.sm, fontStyle: 'italic', color: c.textoSecundario, lineHeight: 18, marginRight: 8 },
     cantidad:       { fontSize: FUENTE.sm, color: c.acento, fontWeight: '500', marginTop: 2, marginRight: 8 },
-    chipCreador:    { flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-end', marginTop: 4, backgroundColor: c.superficieAlt, borderRadius: 12, paddingHorizontal: 8, paddingVertical: 3 },
+    chipCreador:    { flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-end', marginTop: 4, marginRight: 4, backgroundColor: c.superficieAlt, borderRadius: 12, paddingHorizontal: 8, paddingVertical: 3 },
     chipCorazon:    { fontSize: 11 },
     chipNombre:     { fontSize: FUENTE.xs, color: c.textoSecundario, fontWeight: '500' },
   })
