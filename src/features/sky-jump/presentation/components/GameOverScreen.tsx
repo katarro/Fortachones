@@ -3,13 +3,15 @@ import type { GameResult, Level } from '../../domain/types'
 import { LEVEL_LABELS, LEVEL_ACCENT, HEART_BY_LEVEL } from '../../domain/constants'
 
 interface Props {
-  result:      GameResult
-  highScore:   number | null
-  highLoading: boolean
-  saving:      boolean
-  saveError:   string | null
-  onPlayAgain: () => void
-  onExit:      () => void
+  result:              GameResult
+  highScore:           number | null
+  highLoading:         boolean
+  saving:              boolean
+  saveError:           string | null
+  opponentName?:       string | null
+  opponentFinalScore?: number | null
+  onPlayAgain:         () => void
+  onExit:              () => void
 }
 
 const LEVEL_EMOJI: Record<Level, string> = {
@@ -20,10 +22,12 @@ const LEVEL_EMOJI: Record<Level, string> = {
   heaven:      '✨',
 }
 
-export function GameOverScreen({ result, highScore, highLoading, saving, saveError, onPlayAgain, onExit }: Props) {
+export function GameOverScreen({ result, highScore, highLoading, saving, saveError, opponentName, opponentFinalScore, onPlayAgain, onExit }: Props) {
   const accent     = LEVEL_ACCENT[result.maxLevel]
   const heartEmoji = HEART_BY_LEVEL[result.maxLevel].emoji
   const isNewBest  = highScore !== null && result.score > highScore
+  const isDuo      = opponentName != null && opponentFinalScore != null
+  const iWon       = isDuo && result.score > opponentFinalScore!
 
   return (
     <View style={styles.overlay}>
@@ -37,6 +41,18 @@ export function GameOverScreen({ result, highScore, highLoading, saving, saveErr
       {isNewBest && (
         <View style={styles.newBestBadge}>
           <Text style={styles.newBestText}>🏆 ¡Nuevo récord!</Text>
+        </View>
+      )}
+
+      {/* VS result (duo mode) */}
+      {isDuo && (
+        <View style={styles.vsRow}>
+          <Text style={[styles.vsResult, { color: iWon ? '#4ADE80' : '#EF4444' }]}>
+            {iWon ? '🏆 ¡Ganaste!' : '💔 Perdiste'}
+          </Text>
+          <Text style={styles.vsOpponent}>
+            {opponentName}: <Text style={{ color: accent }}>{opponentFinalScore}</Text>
+          </Text>
         </View>
       )}
 
@@ -157,4 +173,15 @@ const styles = StyleSheet.create({
     borderColor:     'rgba(255,255,255,0.2)',
   },
   btnOutlineText: { color: 'rgba(255,255,255,0.7)', fontSize: 16, fontWeight: '500' },
+  vsRow: {
+    alignItems:      'center',
+    gap:             4,
+    backgroundColor: 'rgba(255,255,255,0.05)',
+    borderRadius:    14,
+    paddingVertical: 10,
+    paddingHorizontal: 24,
+    width: '100%',
+  },
+  vsResult:    { fontSize: 18, fontWeight: 'bold' },
+  vsOpponent:  { color: 'rgba(255,255,255,0.55)', fontSize: 14 },
 })

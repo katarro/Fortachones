@@ -18,6 +18,7 @@ import {
   eliminarCompraFutura,
   marcarComoComprado,
 } from '../../src/features/compras/comprasService'
+import { useComprasRealtime } from '../../src/features/compras/useComprasRealtime'
 import { notificarNuevaCompra } from '../../src/features/notifications/notificationService'
 import { FUENTE, ESPACIADO, RADIO } from '../../src/lib/constants'
 import type { CompraFutura } from '../../src/types'
@@ -177,6 +178,10 @@ export default function PantallaComprasFuturas() {
     if (error || !datos) return
     setCompras(datos)
   }, [hogarId])
+
+  // ── Realtime sync ──────────────────────────────────────────────────────────
+
+  useComprasRealtime(hogarId, cargar)
 
   async function handleMarcarComprado() {
     if (!itemSeleccionado) return

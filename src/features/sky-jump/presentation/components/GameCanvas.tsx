@@ -1,4 +1,4 @@
-import { useEffect, useCallback, useRef } from 'react'
+import { useEffect, useCallback, useRef, useState } from 'react'
 import {
   View, Text, Pressable, Animated,
   StyleSheet, Platform, GestureResponderEvent,
@@ -9,11 +9,14 @@ import { useGameLoop }       from '../hooks/useGameLoop'
 import { useAccelerometer }  from '../hooks/useAccelerometer'
 import { useSaveResult }     from '../hooks/useSaveResult'
 import { useHighScore }      from '../hooks/useHighScore'
+import { useGameMusic }      from '../hooks/useGameMusic'
+import { useMultiplayer }    from '../hooks/useMultiplayer'
 import { Character }         from './Character'
 import { Platform as PlatformView } from './Platform'
 import { Heart }             from './Heart'
 import { HUD }               from './HUD'
 import { GameOverScreen }    from './GameOverScreen'
+import { WaitingRoom }       from './WaitingRoom'
 import {
   SCREEN_W, SCREEN_H, PLAYER_W, PLAYER_H,
   LEVEL_BACKGROUNDS, LEVEL_ACCENT,
@@ -42,17 +45,32 @@ function useWebTilt(tiltRef: React.MutableRefObject<number>, active: boolean) {
 
 export function GameCanvas() {
   const { usuario } = useAuthStore()
+  const [gameMode, setGameMode] = useState<'solo' | 'duo'>('solo')
 
   const {
     hud, platforms, heartsOnScreen, finalResult,
     playerXAnim, playerYAnim, cameraAnim,
-    startGame, exitGame, removeHeart, tiltRef,
+    startGame, exitGame, removeHeart, tiltRef, playerPosRef,
   } = useGameLoop()
 
-  const isPlaying  = hud.phase === 'playing'
-  const accelTilt  = useAccelerometer(isPlaying)
+  const isPlaying = hud.phase === 'playing'
+  const accelTilt = useAccelerometer(isPlaying)
 
-  // Connect accelerometer to game loop input
+  // Music — starts when playing, stops on pause/gameover/exit
+  useGameMusic(isPlaying)
+
+  // Multiplayer
+  const {
+    mpState,
+    startMatchmaking,
+    cancelMatchmaking,
+    broadcastScore,
+    broadcastPosition,
+    broadcastGameOver,
+    disconnect: mpDisconnect,
+  } = useMultiplayer()
+
+  // Connect accelerometer → game loop tilt input
   const rafSyncRef = useRef<number | null>(null)
   useEffect(() => {
     function sync() {
@@ -66,31 +84,82 @@ export function GameCanvas() {
   const { save, saving, error: saveError } = useSaveResult()
   const { highScore, loading: highLoading, refresh: refreshHighScore } = useHighScore(usuario?.id)
 
-  // Save result when game over fires, then refresh high score once the insert is done
+  // Save score when game over
   useEffect(() => {
     if (!finalResult || !usuario?.id) return
     save(usuario.id, finalResult).then(() => refreshHighScore())
   }, [finalResult])
 
-  // Called by Heart after its collect animation finishes — removes it from state
+  // In duo mode: broadcast game-over score to opponent
+  useEffect(() => {
+    if (gameMode === 'duo' && finalResult) {
+      broadcastGameOver(finalResult.score)
+    }
+  }, [finalResult, gameMode])
+
+  // In duo mode: start the game loop once both players are matched
+  useEffect(() => {
+    if (mpState.status === 'playing' && hud.phase === 'ready') {
+      startGame()
+    }
+  }, [mpState.status])
+
+  // In duo mode: keep opponent's score indicator up to date
+  useEffect(() => {
+    if (gameMode === 'duo' && isPlaying) {
+      broadcastScore(hud.score)
+    }
+  }, [hud.score, gameMode, isPlaying])
+
+  // In duo mode: broadcast local player position every 150ms
+  useEffect(() => {
+    if (!isPlaying || gameMode !== 'duo') return
+    const timer = setInterval(() => {
+      const { x, y } = playerPosRef.current
+      broadcastPosition(x, y)
+    }, 10)
+    return () => clearInterval(timer)
+  }, [isPlaying, gameMode, broadcastPosition, playerPosRef])
+
   const handleHeartCollected = useCallback((id: string) => {
     removeHeart(id)
   }, [removeHeart])
 
-  // Web tilt via touch press
   const { onTouchStart, onTouchEnd } = useWebTilt(tiltRef, isPlaying)
 
-  // Background color transitions with level
   const bg = LEVEL_BACKGROUNDS[hud.currentLevel]
 
   const handleExit = useCallback(() => {
     exitGame()
+    mpDisconnect()
+    setGameMode('solo')
     router.back()
-  }, [exitGame])
+  }, [exitGame, mpDisconnect])
 
   const handlePlayAgain = useCallback(() => {
+    mpDisconnect()
+    setGameMode('solo')
+    startGame()
+  }, [startGame, mpDisconnect])
+
+  const handleSoloStart = useCallback(() => {
+    setGameMode('solo')
     startGame()
   }, [startGame])
+
+  const handleDuoStart = useCallback(() => {
+    setGameMode('duo')
+    startMatchmaking()
+  }, [startMatchmaking])
+
+  const handleCancelDuo = useCallback(async () => {
+    await cancelMatchmaking()
+    setGameMode('solo')
+  }, [cancelMatchmaking])
+
+  // Show waiting room when duo matchmaking is in progress
+  const showWaiting = gameMode === 'duo' &&
+    (mpState.status === 'searching' || mpState.status === 'waiting' || mpState.status === 'matched')
 
   return (
     <View
@@ -107,17 +176,14 @@ export function GameCanvas() {
         style={[styles.world, { transform: [{ translateY: cameraAnim }] }]}
         pointerEvents="none"
       >
-        {/* Platforms */}
         {platforms.map(p => (
           <PlatformView key={p.id} platform={p} />
         ))}
 
-        {/* Hearts */}
         {heartsOnScreen.map(h => (
           <Heart key={h.id} heart={h} onCollected={handleHeartCollected} />
         ))}
 
-        {/* Player */}
         <Animated.View
           style={[
             styles.player,
@@ -126,6 +192,21 @@ export function GameCanvas() {
         >
           <Character hasUmbrella={hud.playerHasUmbrella} />
         </Animated.View>
+
+        {/* Opponent character (duo mode) */}
+        {gameMode === 'duo' && mpState.opponentX !== null && mpState.opponentY !== null && (
+          <View
+            style={[
+              styles.player,
+              {
+                left: mpState.opponentX - PLAYER_W / 2,
+                top:  mpState.opponentY,
+              },
+            ]}
+          >
+            <Character hasUmbrella={false} isOpponent />
+          </View>
+        )}
       </Animated.View>
 
       {/* ── Top bar ──────────────────────────────────────────────────────── */}
@@ -140,8 +221,17 @@ export function GameCanvas() {
         <HUD score={hud.score} hearts={hud.hearts} currentLevel={hud.currentLevel} />
       )}
 
+      {/* ── Opponent score badge (duo) ────────────────────────────────────── */}
+      {isPlaying && gameMode === 'duo' && mpState.opponentScore !== null && (
+        <View style={styles.opponentBadge}>
+          <Text style={styles.opponentBadgeText}>
+            {mpState.opponentName ?? 'Rival'}: {mpState.opponentScore}
+          </Text>
+        </View>
+      )}
+
       {/* ── Start screen ─────────────────────────────────────────────────── */}
-      {hud.phase === 'ready' && (
+      {hud.phase === 'ready' && !showWaiting && (
         <View style={styles.overlay}>
           <Text style={styles.gameTitle}>Sky Jump</Text>
           <Text style={styles.subtitle}>
@@ -163,10 +253,23 @@ export function GameCanvas() {
           {highScore !== null && highScore > 0 && (
             <Text style={styles.highScoreHint}>🏆 Tu récord: {highScore}</Text>
           )}
-          <Pressable style={styles.startBtn} onPress={startGame}>
+
+          <Pressable style={styles.startBtn} onPress={handleSoloStart}>
             <Text style={styles.startBtnText}>¡Saltar!</Text>
           </Pressable>
+
+          <Pressable style={styles.duoBtn} onPress={handleDuoStart}>
+            <Text style={styles.duoBtnText}>💑 2 Pololos</Text>
+          </Pressable>
         </View>
+      )}
+
+      {/* ── Waiting room overlay (duo matchmaking) ───────────────────────── */}
+      {showWaiting && (
+        <WaitingRoom
+          opponentName={mpState.status === 'matched' ? mpState.opponentName : null}
+          onCancel={handleCancelDuo}
+        />
       )}
 
       {/* ── Game over ────────────────────────────────────────────────────── */}
@@ -177,6 +280,12 @@ export function GameCanvas() {
           highLoading={highLoading}
           saving={saving}
           saveError={saveError}
+          opponentName={gameMode === 'duo' ? mpState.opponentName : null}
+          opponentFinalScore={
+            gameMode === 'duo'
+              ? (mpState.opponentFinalScore ?? mpState.opponentScore)
+              : null
+          }
           onPlayAgain={handlePlayAgain}
           onExit={handleExit}
         />
@@ -193,7 +302,7 @@ const styles = StyleSheet.create({
   world: {
     position: 'absolute',
     width:    SCREEN_W,
-    height:   0,           // children use absolute positioning; overflow is visible
+    height:   0,
     overflow: 'visible',
     top:      0,
     left:     0,
@@ -237,9 +346,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 32,
   },
   gameTitle: {
-    color:      '#F1F5F9',
-    fontSize:   42,
-    fontWeight: 'bold',
+    color:         '#F1F5F9',
+    fontSize:      42,
+    fontWeight:    'bold',
     letterSpacing: 2,
   },
   subtitle: {
@@ -260,8 +369,8 @@ const styles = StyleSheet.create({
   },
   userLineAccent: { fontWeight: '600' },
   highScoreHint: {
-    color:    '#FACC15',
-    fontSize: 14,
+    color:      '#FACC15',
+    fontSize:   14,
     fontWeight: '600',
   },
   startBtn: {
@@ -270,6 +379,34 @@ const styles = StyleSheet.create({
     paddingVertical:   18,
     borderRadius:      999,
     marginTop:         12,
+    width:             '100%',
+    alignItems:        'center',
   },
   startBtnText: { color: '#FFF', fontSize: 20, fontWeight: 'bold' },
+  duoBtn: {
+    backgroundColor:   '#DB2777',
+    paddingHorizontal: 56,
+    paddingVertical:   16,
+    borderRadius:      999,
+    width:             '100%',
+    alignItems:        'center',
+  },
+  duoBtnText: { color: '#FFF', fontSize: 18, fontWeight: 'bold' },
+  opponentBadge: {
+    position:          'absolute',
+    top:               64,
+    left:              12,
+    backgroundColor:   'rgba(236,72,153,0.25)',
+    borderRadius:      20,
+    paddingVertical:   4,
+    paddingHorizontal: 12,
+    borderWidth:       1,
+    borderColor:       'rgba(236,72,153,0.5)',
+    zIndex:            25,
+  },
+  opponentBadgeText: {
+    color:      '#FDF2F8',
+    fontSize:   12,
+    fontWeight: '600',
+  },
 })

@@ -16,7 +16,6 @@ if (!INSFORGE_URL || !INSFORGE_ANON_KEY) {
 export const insforge = createClient({
   baseUrl: INSFORGE_URL,
   anonKey: INSFORGE_ANON_KEY,
-  isServerMode: true,
 })
 
 // ─── Helpers de Storage ───────────────────────────────────────────────────────

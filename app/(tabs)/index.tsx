@@ -19,6 +19,7 @@ import { MonthNavigator } from '../../src/components/ui/MonthNavigator'
 import { useThemeStore, type Colores } from '../../src/features/theme/themeStore'
 import { useSidebarStore } from '../../src/features/ui/sidebarStore'
 import { FUENTE, ESPACIADO } from '../../src/lib/constants'
+import { insforge } from '../../src/lib/insforge'
 import type { CategoriaDocumento, CategoriaId } from '../../src/types'
 
 const { width: ANCHO_PANTALLA, height: ALTURA_PANTALLA } = Dimensions.get('window')
@@ -172,6 +173,34 @@ export default function PantallaDashboard() {
   const primerNombre =
     usuario?.perfil?.nombre_completo?.split(' ')[0] ?? (cargandoAuth ? '' : 'Amor')
 
+  const [textoAmor, setTextoAmor] = useState('Pipe Ama más a Carito ❤️')
+
+  useEffect(() => {
+    async function fetchTopScorer() {
+      try {
+        const { data: scores } = await insforge.database
+          .from('sky_jump_scores')
+          .select('usuario_id, score')
+          .order('score', { ascending: false })
+          .limit(1)
+        if (!scores || !(scores as any[]).length) return
+        const topId = (scores as any[])[0].usuario_id
+        const { data: perfiles } = await insforge.database
+          .from('perfiles')
+          .select('nombre_completo')
+          .eq('id', topId)
+          .limit(1)
+        const nombre: string = (perfiles as any[])?.[0]?.nombre_completo ?? ''
+        if (nombre.toLowerCase().includes('princesa')) {
+          setTextoAmor('Princesa Ama más a Pipe ❤️')
+        } else {
+          setTextoAmor('Pipe Ama más a Carito ❤️')
+        }
+      } catch {}
+    }
+    fetchTopScorer()
+  }, [])
+
 
   return (
     <AnimatedTabScreen tabName="index">
@@ -185,7 +214,7 @@ export default function PantallaDashboard() {
                   ¡Hola, {primerNombre}! 💕
                 </Text>
               </Pressable>
-              <Text style={estilos.resumen}>{subidos}/{total} boletas subidas</Text>
+              <Text style={estilos.resumen}>{textoAmor}</Text>
             </View>
             <TouchableOpacity onPress={abrir} style={estilos.botonTema} activeOpacity={0.7}>
               <Text style={[estilos.iconoTema, { color: colores.textoPrimario }]}>☰</Text>

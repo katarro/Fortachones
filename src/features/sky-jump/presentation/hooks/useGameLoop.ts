@@ -57,6 +57,7 @@ export interface UseGameLoopReturn {
   exitGame:       () => void
   removeHeart:    (id: string) => void
   tiltRef:        React.MutableRefObject<number>
+  playerPosRef:   React.MutableRefObject<{ x: number; y: number }>
 }
 
 // ─── Pure helpers ─────────────────────────────────────────────────────────────
@@ -170,12 +171,13 @@ function populateInitialPlatforms(s: MutableState): void {
 // ─── Hook ─────────────────────────────────────────────────────────────────────
 
 export function useGameLoop(): UseGameLoopReturn {
-  const stateRef  = useRef<MutableState>(createInitialState())
-  const rafRef    = useRef<number | null>(null)
-  const lastTsRef = useRef<number>(0)
-  const tiltRef   = useRef<number>(0)  // fed externally by useAccelerometer
-  const platDirty = useRef(false)
-  const heartDirty = useRef(false)
+  const stateRef    = useRef<MutableState>(createInitialState())
+  const rafRef      = useRef<number | null>(null)
+  const lastTsRef   = useRef<number>(0)
+  const tiltRef     = useRef<number>(0)  // fed externally by useAccelerometer
+  const platDirty   = useRef(false)
+  const heartDirty  = useRef(false)
+  const playerPosRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 })
 
   // Animated values — updated every frame via .setValue() without JS re-renders
   const playerXAnim = useRef(new Animated.Value(0)).current
@@ -340,6 +342,7 @@ export function useGameLoop(): UseGameLoopReturn {
     playerXAnim.setValue(s.player.x - PLAYER_W / 2)
     playerYAnim.setValue(s.player.y)
     cameraAnim.setValue(-s.cameraTop)
+    playerPosRef.current = { x: s.player.x, y: s.player.y }
 
     // ── Sync React state ─────────────────────────────────────────────────────
     setHud({
@@ -411,5 +414,5 @@ export function useGameLoop(): UseGameLoopReturn {
     }
   }, [])
 
-  return { hud, platforms, heartsOnScreen, finalResult, playerXAnim, playerYAnim, cameraAnim, startGame, exitGame, removeHeart, tiltRef }
+  return { hud, platforms, heartsOnScreen, finalResult, playerXAnim, playerYAnim, cameraAnim, startGame, exitGame, removeHeart, tiltRef, playerPosRef }
 }
